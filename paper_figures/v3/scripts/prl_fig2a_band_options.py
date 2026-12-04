@@ -1,5 +1,6 @@
 """The fw / bw bands of PRL Figs. 1(c) and 2(a) at several points along the brick / teal map and at several
-alphas, to pick how extreme they should be. Each pair is lightness-matched (brick and teal within L* 0.4 of each other); the row label gives the
+alphas, to pick how extreme they should be. The map's own characteristic colours are its bins at +/-1 sigma of the per-bin noise (7 of the 20
+colour limit at 8x8), i.e. BRICKTEAL at 0.325 and 0.675. Each pair is lightness-matched (brick and teal within L* 0.4 of each other); the row label gives the
 fractions, the hexes, L* and C*. Panel (a) of Fig. 2 is drawn at its printed size from the real figure_data, four
 times, with a swatch strip showing the pure colour and the alpha 0.16 wash the bands actually use.
 
@@ -9,9 +10,13 @@ from matplotlib.patches import Rectangle
 from cmap_brickteal import BRICKTEAL
 from figkit import load, style, C, FS_SMALL, MM
 
-PAIRS = [(0.84, 0.121, 0.16, 'current'), (0.88, 0.082, 0.16, 'darker'), (0.92, 0.047, 0.16, 'deeper'),
-         (0.96, 0.004, 0.16, 'ends: teal gone navy'), (0.88, 0.082, 0.25, 'darker, alpha 0.25'),
-         (0.92, 0.047, 0.35, 'deeper, alpha 0.35')]
+# (brick f, teal f, alpha, label pair or None = same as the band, tag). Every pair is lightness-matched.
+PAIRS = [(0.84, 0.121, 0.16, None, 'current'),
+         (0.80, 0.164, 0.16, None, 'brighter'),
+         (0.76, 0.199, 0.16, None, 'brighter still (max-chroma brick)'),
+         (0.72, 0.223, 0.16, None, 'brighter again'),
+         (0.68, 0.246, 0.16, None, 'the map itself: its +/-1 sigma bins'),
+         (0.72, 0.223, 0.30, (0.84, 0.121), 'bright band, alpha 0.30, darker labels')]
 
 
 def lab(c):
@@ -29,14 +34,15 @@ style()
 ROW, SW = 30.0, 16.0                                   # row height and swatch strip width (mm)
 W, H = 92.0, len(PAIRS) * ROW + 6
 fig = plt.figure(figsize=(W * MM, H * MM))
-for i, (fb, ft, ALPHA, tag) in enumerate(PAIRS):
+for i, (fb, ft, ALPHA, lp, tag) in enumerate(PAIRS):
     brick, teal = BRICKTEAL(fb), BRICKTEAL(ft)
+    tbrick, tteal = (BRICKTEAL(lp[0]), BRICKTEAL(lp[1])) if lp else (brick, teal)
     y0 = 1 - ((i + 1) * ROW) / H
     a = fig.add_axes([(SW + 9) / W, y0 + 0.30 * ROW / H, (W - SW - 12) / W, 0.60 * ROW / H])
     for d_, (lo_, hi_) in D['main_band_mm_s'].items():
         col = brick if d_ == 'fw' else teal
         a.axvspan(lo_, hi_, color=col, alpha=ALPHA, lw=0, zorder=0)
-        a.text(hi_ + 0.06 if d_ == 'fw' else lo_ - 0.06, 0.97, d_, color=col, ha='left' if d_ == 'fw' else 'right',
+        a.text(hi_ + 0.06 if d_ == 'fw' else lo_ - 0.06, 0.97, d_, color=tbrick if d_ == 'fw' else tteal, ha='left' if d_ == 'fw' else 'right',
                va='top', transform=a.get_xaxis_transform(), fontsize=FS_SMALL)
     a.errorbar(D['v_mm_s'], D['rate'], D['err'], fmt='o', ms=1.0, mfc=C['data'], mec='none', ecolor=C['grey'], elinewidth=0.3, zorder=2)
     a.plot(D['v_mm_s'], D['model'], color=C['fit'], lw=0.7, zorder=3)
