@@ -2,7 +2,8 @@
 Fig. 3's colour map. Everything else is nb_cells/prl.py's code and the real figure_data, unchanged.
 
 What changes: 2(a) drew the bands with cmocean balance at 0.75 / 0.25, #bf573a (brick) and #3888ba (blue); they
-become BRICK #b1583c and TEAL #3b7b89, of equal lightness (L* 47.8 and 48.1).
+become BAND_BRICK #f09670 and BAND_TEAL #55bbc1 at alpha 0.38, the brighter pair the Fig. 3 map is made of, with
+the fw / bw labels in the darker BRICK #b1583c and TEAL #3b7b89 so 5 pt text still reads on white.
 
 Fig. 1(c) carries the same two bands but is NOT built here: main.tex includes prl_fig1_sem.pdf, which the letter
 repo builds itself with figures/src/prl_fig1_sem.py. Its FWD / BWD constants were changed there.
@@ -12,10 +13,11 @@ copied from panels/prl_fig2/ unchanged."""
 import shutil
 from pathlib import Path
 import numpy as np, matplotlib.pyplot as plt
-from cmap_brickteal import BRICK, TEAL
+from cmap_brickteal import BRICK, TEAL, BAND_BRICK, BAND_TEAL, BAND_ALPHA
 from figkit import load, save_panel, assemble, style, C, FS_SMALL, COL1_MM, MM, PANELS, panel_size_mm
 
-BANDS = dict(fw=BRICK, bw=TEAL)
+BANDS = dict(fw=BAND_BRICK, bw=BAND_TEAL)       # the wash
+LABELS = dict(fw=BRICK, bw=TEAL)                # the fw / bw text, darker so it reads at 5 pt
 
 # ---------------- Fig. 2(a): the single-pixel fine scan ----------------
 F2 = 'prl_fig2_brickteal'
@@ -23,8 +25,8 @@ D = load('prl_fig2', 'a_pixel_spectrum')
 style(); fig = plt.figure(figsize=(84 * MM, 42 * MM)); gs = fig.add_gridspec(2, 1, height_ratios=[3, 1], hspace=0.06, left=0.1, right=0.98)
 a = fig.add_subplot(gs[0]); ar = fig.add_subplot(gs[1], sharex=a)
 for d_, (lo_, hi_) in D['main_band_mm_s'].items():
-    for ax_ in (a, ar): ax_.axvspan(lo_, hi_, color=BANDS[d_], alpha=0.16, lw=0, zorder=0)
-    a.text(hi_ + 0.06 if d_ == 'fw' else lo_ - 0.06, 0.97, d_, color=BANDS[d_], ha='left' if d_ == 'fw' else 'right', va='top',
+    for ax_ in (a, ar): ax_.axvspan(lo_, hi_, color=BANDS[d_], alpha=BAND_ALPHA, lw=0, zorder=0)
+    a.text(hi_ + 0.06 if d_ == 'fw' else lo_ - 0.06, 0.97, d_, color=LABELS[d_], ha='left' if d_ == 'fw' else 'right', va='top',
            transform=a.get_xaxis_transform(), fontsize=FS_SMALL)
 a.errorbar(D['v_mm_s'], D['rate'], D['err'], fmt='o', ms=1.0, mfc=C['data'], mec='none', ecolor=C['grey'], elinewidth=0.3, zorder=2)
 a.plot(D['v_mm_s'], D['model'], color=C['fit'], lw=0.7, zorder=3)

@@ -8,9 +8,11 @@ Against cmocean 'balance': the positive arm is the same family of bricks but lig
 (BRICKTEAL(0.75) #ef875c vs BALANCE(0.75) #bf573a; BALANCE's brick sits at BRICKTEAL(0.84) #b1583c), and the
 negative arm is teal instead of blue (BRICKTEAL(0.25) #5dcbcf vs BALANCE(0.25) #3888ba). Ends: #2b3047 and
 #460a05, white at the centre. BRICK = BRICKTEAL(0.84) #b1583c is the fit curve of PRL Fig. 3(b), matching the brick that BALANCE(0.75) gave.
-TEAL = BRICKTEAL(0.12) #3b7b89 is its partner for the fw / bw velocity bands of Figs. 1(c) and 2(a): not the mirror
-fraction but the one of equal lightness, L* 48.1 against the brick's 47.8 (the mirror, BRICKTEAL(0.16) #42909d, is
-L* 55.6, so it would read lighter than the brick).
+TEAL = BRICKTEAL(0.12) #3b7b89 is its partner: not the mirror fraction but the one of equal lightness, L* 48.1
+against the brick's 47.8 (the mirror, BRICKTEAL(0.16) #42909d, is L* 55.6, so it would read lighter than the
+brick). The two label the fw / bw velocity bands of Figs. 1(c) and 2(a); the bands themselves are BAND_BRICK
+#f09670 and BAND_TEAL #55bbc1 at BAND_ALPHA, a lightness-matched pair (L* 70.5 and 70.4) in the brighter half of
+the map, where both arms are most chromatic (the brick peaks at 0.76, the teal at 0.26).
 """
 from matplotlib.colors import ListedColormap
 _HEX = (
@@ -33,3 +35,7 @@ _HEX = (
 )
 BRICKTEAL = ListedColormap(['#' + _HEX[i:i + 6] for i in range(0, len(_HEX), 6)], name='brickteal')
 BRICK, TEAL = BRICKTEAL(0.84), BRICKTEAL(0.12)
+# fw / bw exposure windows of PRL Figs. 1(c) and 2(a): the band in the colours the Fig. 3 map is actually made of
+# (its bins at +/-1 sigma of the per-bin noise sit near 0.675 / 0.325), the label in the darker BRICK / TEAL so 5 pt
+# text still reads on white.
+BAND_BRICK, BAND_TEAL, BAND_ALPHA = BRICKTEAL(0.72), BRICKTEAL(0.223), 0.38
