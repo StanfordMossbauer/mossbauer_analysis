@@ -7,8 +7,10 @@ not a named colour map: the closest named ones are all far off (RdBu_r 0.057, cm
 Against cmocean 'balance': the positive arm is the same family of bricks but lighter at the same fraction
 (BRICKTEAL(0.75) #ef875c vs BALANCE(0.75) #bf573a; BALANCE's brick sits at BRICKTEAL(0.84) #b1583c), and the
 negative arm is teal instead of blue (BRICKTEAL(0.25) #5dcbcf vs BALANCE(0.25) #3888ba). Ends: #2b3047 and
-#460a05, white at the centre. BRICK = BRICKTEAL(0.84) is the fit curve of PRL Fig. 3(b), matching the brick that
-BALANCE(0.75) gave; TEAL = BRICKTEAL(0.16) #42909d is its mirror.
+#460a05, white at the centre. BRICK = BRICKTEAL(0.84) #b1583c is the fit curve of PRL Fig. 3(b), matching the brick that BALANCE(0.75) gave.
+TEAL = BRICKTEAL(0.12) #3b7b89 is its partner for the fw / bw velocity bands of Figs. 1(c) and 2(a): not the mirror
+fraction but the one of equal lightness, L* 48.1 against the brick's 47.8 (the mirror, BRICKTEAL(0.16) #42909d, is
+L* 55.6, so it would read lighter than the brick).
 """
 from matplotlib.colors import ListedColormap
 _HEX = (
@@ -30,4 +32,4 @@ _HEX = (
     '6d271a6c2519692318662116631f15601d145d1b135c1a1159181056160f53140e50120c4d100a4c0f09490c08460a05'
 )
 BRICKTEAL = ListedColormap(['#' + _HEX[i:i + 6] for i in range(0, len(_HEX), 6)], name='brickteal')
-BRICK, TEAL = BRICKTEAL(0.84), BRICKTEAL(0.16)
+BRICK, TEAL = BRICKTEAL(0.84), BRICKTEAL(0.12)
