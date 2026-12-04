@@ -122,31 +122,32 @@ STYLES = [('contour only', s_contour), ('contour + value', s_value), ('filled wi
           ('mean, 70% alpha', s_alpha), ('hatched', s_hatch), ('surround dimmed', s_dim),
           ('PSF lattice, one cell', s_grid)]
 
-setup()
-NC = len(STYLES)
-fig = plt.figure(figsize=(COL2 * 1.55, 4.7))
-W, H, DX, X0, Y0, DY = 0.118, 0.385, 0.129, 0.055, 0.495, 0.435
-for r, n in enumerate((4, 8)):
-    img, ext, noise = load(n)
-    mu, sd, nb = cell_mean(img, n, *SQ)
-    for c, (name, fn) in enumerate(STYLES):
-        ax = fig.add_axes([X0 + c * DX, Y0 - r * DY, W, H])
-        im = frame(ax, n, img, ext); fn(ax, im, n, img, mu, sd)
-        if r == 0: ax.set_title(name, fontsize=7.5, pad=4)
-        if c == 0:
-            ax.set_ylabel('y (mm)', fontsize=7, labelpad=1)
-            ax.text(-0.52, 0.5, f'{n}$\\times${n} px ({0.1 * n:.1f} mm)\nnoise {noise:.0f}' + r'$\times10^{-17}$/bin',
-                    transform=ax.transAxes, fontsize=7.5, color=C['ink'], rotation=90, va='center', ha='center')
-        else: ax.set_yticklabels([])
-        if r == 1: ax.set_xlabel('x (mm)', fontsize=7, labelpad=1)
-        else: ax.set_xticklabels([])
-    cax = fig.add_axes([X0 + NC * DX + 0.012, Y0 - r * DY + 0.06, 0.009, H - 0.12])
-    cb = fig.colorbar(im, cax=cax); cb.ax.tick_params(labelsize=6); cb.outline.set_linewidth(0.4)
-    cb.set_label(r'$(\Delta E-\overline{\Delta E})/E$  ($10^{-17}$)', fontsize=6.5)
-    print(f'{n}x{n}: scale +/-{CLIM[n]:.0f}e-17, per-bin noise {noise:.1f}e-17, '
-          f'PSF square {mu:+.2f} +/- {sd:.2f}e-17 from {nb} bins')
-fig.text(0.02, 0.985, r'PRL Fig. 3(a) on a regular grid: 4$\times$4 / 8$\times$8 pixel bins, one PSF-sized square '
-         f'({PSF:.2f} mm) highlighted seven ways', fontsize=9.5, va='top')
-fig.text(0.02, 0.955, 'mock-up from the stored prd_20 binned maps (full detector, source-centred); dashed line = gold edge. '
-         'Colour scale is set by the per-bin noise, so the PSF average sits near white.', fontsize=7, va='top', color='#5f6368')
-save(fig, PRL + 'fig3_binned_options')
+if __name__ == '__main__':
+    setup()
+    NC = len(STYLES)
+    fig = plt.figure(figsize=(COL2 * 1.55, 4.7))
+    W, H, DX, X0, Y0, DY = 0.118, 0.385, 0.129, 0.055, 0.495, 0.435
+    for r, n in enumerate((4, 8)):
+        img, ext, noise = load(n)
+        mu, sd, nb = cell_mean(img, n, *SQ)
+        for c, (name, fn) in enumerate(STYLES):
+            ax = fig.add_axes([X0 + c * DX, Y0 - r * DY, W, H])
+            im = frame(ax, n, img, ext); fn(ax, im, n, img, mu, sd)
+            if r == 0: ax.set_title(name, fontsize=7.5, pad=4)
+            if c == 0:
+                ax.set_ylabel('y (mm)', fontsize=7, labelpad=1)
+                ax.text(-0.52, 0.5, f'{n}$\\times${n} px ({0.1 * n:.1f} mm)\nnoise {noise:.0f}' + r'$\times10^{-17}$/bin',
+                        transform=ax.transAxes, fontsize=7.5, color=C['ink'], rotation=90, va='center', ha='center')
+            else: ax.set_yticklabels([])
+            if r == 1: ax.set_xlabel('x (mm)', fontsize=7, labelpad=1)
+            else: ax.set_xticklabels([])
+        cax = fig.add_axes([X0 + NC * DX + 0.012, Y0 - r * DY + 0.06, 0.009, H - 0.12])
+        cb = fig.colorbar(im, cax=cax); cb.ax.tick_params(labelsize=6); cb.outline.set_linewidth(0.4)
+        cb.set_label(r'$(\Delta E-\overline{\Delta E})/E$  ($10^{-17}$)', fontsize=6.5)
+        print(f'{n}x{n}: scale +/-{CLIM[n]:.0f}e-17, per-bin noise {noise:.1f}e-17, '
+              f'PSF square {mu:+.2f} +/- {sd:.2f}e-17 from {nb} bins')
+    fig.text(0.02, 0.985, r'PRL Fig. 3(a) on a regular grid: 4$\times$4 / 8$\times$8 pixel bins, one PSF-sized square '
+             f'({PSF:.2f} mm) highlighted seven ways', fontsize=9.5, va='top')
+    fig.text(0.02, 0.955, 'mock-up from the stored prd_20 binned maps (full detector, source-centred); dashed line = gold edge. '
+             'Colour scale is set by the per-bin noise, so the PSF average sits near white.', fontsize=7, va='top', color='#5f6368')
+    save(fig, PRL + 'fig3_binned_options')
