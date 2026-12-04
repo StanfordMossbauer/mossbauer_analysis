@@ -1,0 +1,88 @@
+"""PRL Fig. 3 with panel (a) on a regular pixel grid instead of PSF tiles, in the paper's own pipeline:
+(a) 4x4 or 8x8 pixel bins, one PSF-sized square filled with the mean of the bins inside and the value printed in it;
+(b) the marginal across the gold edge with the signal fit, exactly nb_cells/prl.py's panel, unchanged.
+
+Assembles illustrator/prl_fig3_binned{4,8}.{ai,pdf,png} at the single-column width, the live fig3 layout.
+
+(b) is the real v3 panel, figure_data/prl_fig3/b_marginal.pkl. (a) is a MOCK-UP: the pixel products are not in this
+repo, so it is built from figure_data/prd_20_maps_averaging/, the full-detector map in source-centred coordinates
+(the live fig3 uses final_delta_square_v1 in detector coordinates, a sub-mm frame offset and a slightly different
+mean). Rerun the export from the chain products before this goes in the letter."""
+import numpy as np, pickle
+import matplotlib.pyplot as plt
+from matplotlib.patches import Rectangle
+from matplotlib.ticker import MaxNLocator
+from cmap_balance import BALANCE
+from figkit import load, panel, save_panel, frame_mm, panel_size_mm, assemble, cbar, style, C, FS_SMALL, COL1_MM, MM
+
+MAP3_MM = 78                                       # map panel size, as the live fig3
+PSF = 5.546097601316735                            # mm, the point-spread disc
+SQ = (-5.2, 0.0)                                   # centre of the highlighted square: bare side, clear of the edge
+MEAN_FRAC = 4.558134548052348e-15                  # fig3_tiles.attrs['mean_frac']
+PCT_TO_F17 = MEAN_FRAC / 100 / 1e-17
+LIM17 = {4: 40, 8: 20}                             # colour limits in 1e-17, set by the per-bin noise (14 and 7)
+STEP17 = {4: 20, 8: 10}
+
+
+def binned_map(n):
+    with open(f'../figure_data/prd_20_maps_averaging/{"b_map_4x4" if n == 4 else "c_map_8x8"}.pkl', 'rb') as f:
+        o = pickle.load(f)
+    return o['image_pct'] * PCT_TO_F17, list(o['extent_mm']), o['noise_pct'] * PCT_TO_F17
+
+
+def square_mean(img, n):
+    g = 0.1 * n; c = -19.2 + g * (np.arange(img.shape[0]) + 0.5)
+    v = img[np.ix_(np.abs(c - SQ[1]) < PSF / 2, np.abs(c - SQ[0]) < PSF / 2)]; v = v[np.isfinite(v)]
+    return v.mean(), v.std() / np.sqrt(v.size), v.size
+
+
+def fig3_binned(n):
+    name = f'prl_fig3_binned{n}'
+    B = load('prl_fig3', 'b_marginal')
+    img, ext, noise = binned_map(n); mu, sd, nb = square_mean(img, n); lim = LIM17[n]
+
+    # ---- (a) the binned map, one PSF square filled with its mean ----
+    fig, ax = panel(MAP3_MM, MAP3_MM)
+    im = ax.imshow(img, extent=ext, cmap=BALANCE, vmin=-lim, vmax=lim, interpolation='nearest')
+    (x0, y0), (x1, y1) = B['edge_line']; ax.plot([x0, x1], [y0, y1], color=C['ink'], lw=0.5, ls=(0, (4, 2)), zorder=3)
+    sq = dict(xy=(SQ[0] - PSF / 2, SQ[1] - PSF / 2), width=PSF, height=PSF)
+    ax.add_patch(Rectangle(**sq, fc=BALANCE((mu + lim) / (2 * lim)), ec='none', zorder=4))
+    ax.add_patch(Rectangle(**sq, fill=False, ec='white', lw=1.4, zorder=5))
+    ax.add_patch(Rectangle(**sq, fill=False, ec=C['ink'], lw=0.6, zorder=6))
+    ink = C['ink'] if abs(mu) < 0.6 * lim else 'white'
+    for k, t in enumerate((f'${mu:+.1f}$', f'$\\pm{sd:.1f}$')):
+        ax.text(SQ[0], SQ[1] + (k - 0.5) * 1.6, t, ha='center', va='center', fontsize=FS_SMALL, color=ink, zorder=7)
+    ax.set_xlim(-15, 15); ax.set_ylim(15, -15); ax.set_aspect('equal')
+    ax.set_xticks([-15, 0, 15]); ax.set_yticks([-15, 0, 15]); ax.set_xlabel('x (mm)'); ax.set_ylabel('y (mm)')
+    ax.text(0.02, 1.015, 'bare', transform=ax.transAxes, fontsize=FS_SMALL, va='bottom')
+    ax.text(0.98, 1.015, 'Au side', transform=ax.transAxes, fontsize=FS_SMALL, va='bottom', ha='right', color=C['au_text'])
+    cbar(fig, ax, im, r'$(\Delta E-\overline{\Delta E})/E$' + '\n' + r'($10^{-17}$)',
+         ticks=np.arange(-lim, lim + 1, STEP17[n]).astype(int).tolist())
+    FRA = frame_mm(fig, ax); save_panel(fig, name, 'a_delta_map')
+
+    # ---- (b) the marginal with the signal fit: nb_cells/prl.py, unchanged ----
+    FW = FRA[1] - FRA[0]; WB = FW + 16.0
+    style(); fig = plt.figure(figsize=(WB * MM, 30 * MM)); b = fig.add_axes([14.0 / WB, 0.24, FW / WB, 0.62])
+    for lo_, hi_, m_, e_ in zip(B['p_lo'], B['p_hi'], B['p_frac17'], B['p_err17']):
+        b.fill_between([lo_, hi_], m_ - e_, m_ + e_, color=C['grey'], alpha=0.35, lw=0, zorder=2)
+        b.plot([lo_, hi_], [m_, m_], color=C['data'], lw=0.9, solid_capstyle='butt', zorder=3)
+    BRICK = BALANCE(0.75)
+    b.fill_between(B['fit_p'], B['fit_lo17'], B['fit_hi17'], color=BRICK, alpha=0.22, lw=0, zorder=1)
+    b.plot(B['fit_p'], B['fit_frac17'], color=BRICK, lw=0.8, zorder=4)
+    r_ = [min(np.min(B['p_frac17'] - B['p_err17']), B['fit_lo17'].min()), max(np.max(B['p_frac17'] + B['p_err17']), B['fit_hi17'].max())]
+    pad = 0.06 * (r_[1] - r_[0]); b.set_ylim(r_[0] - pad, r_[1] + pad); b.yaxis.set_major_locator(MaxNLocator(4, integer=True))
+    b.axhline(0, color=C['ink'], lw=0.4, zorder=0); b.set_xlim(-15, 15); b.set_xticks(np.arange(-15, 16, 5))
+    b.axvline(B['p_edge0'], color=C['ink'], lw=0.5, ls=(0, (4, 2)), zorder=0)
+    b.text(0, 1.03, 'bare', transform=b.transAxes, fontsize=FS_SMALL, va='bottom')
+    b.text(1, 1.03, 'Au side', transform=b.transAxes, fontsize=FS_SMALL, va='bottom', ha='right', color=C['au_text'])
+    b.set_xlabel('x (mm), across the gold edge'); b.set_ylabel(r'$(\Delta E-\overline{\Delta E})/E$' + '\n' + r'($10^{-17}$)')
+    FRB = frame_mm(fig, b); save_panel(fig, name, 'b_marginal')
+
+    XA = 3 + max(0.0, FRB[0] - FRA[0]); XB = XA + FRA[0] - FRB[0]; HA = panel_size_mm(name, 'a_delta_map')[1]
+    print(f'{name}: {n}x{n} bins ({0.1 * n:.1f} mm), noise {noise:.1f}e-17/bin, scale +/-{lim}e-17, '
+          f'PSF square {mu:+.2f} +/- {sd:.2f}e-17 from {nb} bins')
+    assemble(name, [('a_delta_map', XA, 3, 'a'), ('b_marginal', XB, 3 + HA + 4.0, 'b')], COL1_MM, png_dpi=300)
+
+
+for n in (4, 8):
+    fig3_binned(n)
