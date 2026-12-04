@@ -1,0 +1,33 @@
+# Figure pipeline (2026-11-23) — rules for every figure
+
+Kit: `scripts/figkit.py` (read it). Template: `scripts/export_prl.py` + `scripts/nb_cells/prl.py` (PRL Figs. 1-3, done).
+
+1. **Export** `scripts/export_<group>.py`: reads the chain products (reuse the computation of the existing `prd_NN_*.py`),
+   `dump(fig, panel, **arrays)` ONLY what is plotted (arrays, numbers, labels, chi2/nu, notes) to `figure_data/<fig>/<panel>.pkl`.
+   `fig` = the figure name without extension, e.g. `prd_05_geometry_14keV`; `panel` = `<letter>_<short name>`, e.g. `c_residual_map`.
+   Heavy work belongs here; the notebook must not read anything but `figure_data/`.
+2. **Notebook cells** `scripts/nb_cells/<group>.py` (cells separated by `# %%`, text by `# %% [markdown]`), names available:
+   `np, plt, load, panel, save_panel, assemble, cbar, style, C, FS, FS_SMALL, MM, COL1_MM, COL2_MM, sketches`.
+   One cell = one panel: `D = load(fig, panel)`; `fig_, ax = panel(w_mm, h_mm)` (or `style(); plt.figure(figsize=(w*MM, h*MM))` with
+   a gridspec when a plot has an attached residual / marginal sub-axis — still ONE plot); draw; `save_panel(fig_, fig, panel)`
+   -> `panels/<fig>/<panel>.png`, 300 dpi. Fonts: 6 pt labels/text (`FS`), 5 pt ticks and legend (`FS_SMALL`) — the style sets
+   this; do not override with larger sizes; no titles beyond a short panel title if needed; no panel letters in the png.
+   Size each panel at its PRINTED size (double column 178 mm, single column 86 mm).
+3. **Assembly** cell per figure: `assemble(fig, [(panel, x_mm, y_mm, 'a'), ...], COL2_MM or COL1_MM)` — top-left corners, y downward;
+   pngs are placed at native size, letters 8 pt bold. Output `illustrator/<fig>.ai` (+ .pdf, _preview.png).
+   **Drawn sketches are not pngs**: write `draw_<name>(ax)` into `scripts/sketches_<group>.py` (data-unit drawing, 6/5 pt text) and pass
+   `vector={panel: (draw_fn, w_mm, h_mm)}`; in the cell, import it (`import sketches_<group> as SK`).
+4. Check: run `python scripts/build_notebook.py --execute` (builds `make_figures.ipynb` from ALL cell files and runs it) or, faster
+   while working, run your cells alone; Read every `illustrator/<fig>_preview.png` and fix overlaps / clipping (letters need x >= 2 mm).
+5. Keep the existing `prd_NN_*.py` and their outputs untouched (they remain the reference); write only your export script,
+   your cell file, your sketches file, and `figure_data/`, `panels/`, `illustrator/` entries of your figures.
+   Python: `/home/analysis/anaconda3/bin/python`. Maps: right half = gold, y downward. chi2/nu on every fit.
+
+## Replot on another machine (2026-12-04)
+
+Drawing needs only this folder: `figure_data/` holds every plotted number, and `figkit.ROOT` is the folder the
+scripts sit in, so a clone works anywhere. `cd paper_figures/v3 && python scripts/build_notebook.py --execute`
+rebuilds `make_figures.ipynb` from `scripts/nb_cells/*.py` and redraws every panel and assembled figure into
+`panels/` and `illustrator/` (numpy, pandas, matplotlib, pillow, nbformat, nbclient; ~15 s). Checked on a copy:
+all 141 panels and previews pixel-identical to the originals. The `export_*.py` and `prd_*.py` scripts read
+the analysis products and run only on the analysis host.

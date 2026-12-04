@@ -6,3 +6,7 @@ __pycache__/
 *.swp
 data/
 
+
+# paper figures: only v3 is tracked (2026-12-04); the archive (raw sample photos, SEM) and the v2 snapshot stay local
+paper_figures/archive/
+paper_figures/v2/
