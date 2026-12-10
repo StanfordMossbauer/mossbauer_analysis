@@ -22,17 +22,23 @@ DATA, PANELS, ILLU = ROOT / 'figure_data', ROOT / 'panels', ROOT / 'illustrator'
 DPI = 300
 MM = 1 / 25.4
 FS, FS_SMALL, FS_LETTER = 6, 5, 8
+# PRL letter (user 2026-12-10): 8.6 cm wide, every font 6-8 pt -- panel letters 8 pt bold (FS_LETTER), axes (labels and
+# ticks) and text labels 7 pt, legends and in-plot notes 6 pt. Pass sizes=PRL to panel(), style(**PRL), fs=FS_PRL to cbar().
+# The PRD keeps FS / FS_SMALL.
+FS_PRL, FS_PRL_NOTE = 7, 6
+PRL = dict(fs=FS_PRL, fs_tick=FS_PRL, fs_legend=FS_PRL_NOTE)
+PRL_CBAR = dict(fs=FS_PRL, title_pad=4.5)          # cbar(..., **PRL_CBAR): at 7 pt the title needs room above a tick at the bar's top
 COL1_MM, COL2_MM = 86.0, 178.0            # APS single / double column
 C = dict(source='#d1495b', fe='#8d99ae', au='#e0a526', au_text='#b07d0a', hopg='#5fa777', det='#3d7bbf', cu='#c97b4a',
          ink='#2b2d42', grey='#9aa0a6', light='#eef1f5', fw='#d1495b', bw='#3d7bbf', fit='#d1495b', data='#2b2d42',
          band1='#3d7bbf', band2='#a9c6e8')
 
 
-def style():
+def style(fs=FS, fs_tick=FS_SMALL, fs_legend=FS_SMALL):
     plt.rcParams.update({
         'font.family': 'sans-serif', 'font.sans-serif': ['Helvetica', 'Arial', 'DejaVu Sans'], 'mathtext.fontset': 'dejavusans',
-        'font.size': FS, 'axes.labelsize': FS, 'axes.titlesize': FS, 'xtick.labelsize': FS_SMALL, 'ytick.labelsize': FS_SMALL,
-        'legend.fontsize': FS_SMALL, 'legend.title_fontsize': FS_SMALL, 'legend.frameon': False,
+        'font.size': fs, 'axes.labelsize': fs, 'axes.titlesize': fs, 'xtick.labelsize': fs_tick, 'ytick.labelsize': fs_tick,
+        'legend.fontsize': fs_legend, 'legend.title_fontsize': fs_legend, 'legend.frameon': False,
         'axes.linewidth': 0.5, 'xtick.major.width': 0.5, 'ytick.major.width': 0.5, 'xtick.minor.width': 0.4, 'ytick.minor.width': 0.4,
         'xtick.major.size': 2.0, 'ytick.major.size': 2.0, 'xtick.minor.size': 1.2, 'ytick.minor.size': 1.2,
         'xtick.major.pad': 1.5, 'ytick.major.pad': 1.5, 'axes.labelpad': 1.5,
@@ -59,9 +65,10 @@ def load(fig, panel):
 
 
 # ---------------------------------------------------------------- panels
-def panel(w_mm, h_mm, **kw):
-    """One panel at its printed size (axes box fills the figure; tick labels / axis labels go into the tight bbox)."""
-    style()
+def panel(w_mm, h_mm, sizes=None, **kw):
+    """One panel at its printed size (axes box fills the figure; tick labels / axis labels go into the tight bbox).
+    sizes: font sizes for style(), e.g. PRL; the PRD defaults when None."""
+    style(**(sizes or {}))
     fig, ax = plt.subplots(figsize=(w_mm * MM, h_mm * MM), **kw)
     return fig, ax
 
@@ -90,12 +97,12 @@ def panel_size_mm(figname, key):
     return w / DPI / MM, h / DPI / MM
 
 
-def cbar(fig, ax, im, title='', ticks=None, w='4%', h='70%'):
+def cbar(fig, ax, im, title='', ticks=None, w='4%', h='70%', fs=FS_SMALL, title_pad=2):
     from mpl_toolkits.axes_grid1.inset_locator import inset_axes
     cax = inset_axes(ax, width=w, height=h, loc='center left', bbox_to_anchor=(1.03, 0, 1, 1), bbox_transform=ax.transAxes, borderpad=0)
-    cb = fig.colorbar(im, cax=cax, ticks=ticks); cb.outline.set_linewidth(0.4); cax.tick_params(length=1.5, labelsize=FS_SMALL)
+    cb = fig.colorbar(im, cax=cax, ticks=ticks); cb.outline.set_linewidth(0.4); cax.tick_params(length=1.5, labelsize=fs)
     if title:
-        cax.set_title(title, fontsize=FS_SMALL, pad=2, loc='left')
+        cax.set_title(title, fontsize=fs, pad=title_pad, loc='left')
     return cb
 
 

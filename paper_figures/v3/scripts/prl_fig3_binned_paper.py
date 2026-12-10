@@ -12,16 +12,17 @@ figure_data/prd_20_maps_averaging/, the full-detector map in source-centred coor
 final_delta_square_v1 in detector coordinates: a sub-mm frame offset and a slightly different mean). Rerun the
 export from the chain products before this goes in the letter.
 
-Writes illustrator/prl_fig3_{brickteal,binned4,binned8}.{ai,pdf,png}."""
+Writes illustrator/prl_fig3_{brickteal,binned4,binned8}.{ai,pdf,png}; prl_fig3_binned8 is the letter's figures/prl_fig3.pdf.
+Letter sizes (user 2026-12-10, figkit.PRL): axes and labels 7 pt, the value in the PSF square 6 pt, panel letters 8 pt bold."""
 import numpy as np, pickle
 import matplotlib.pyplot as plt
 from matplotlib.collections import PolyCollection
 from matplotlib.patches import Rectangle
 from matplotlib.ticker import MaxNLocator
 from cmap_brickteal import BRICKTEAL, BRICK
-from figkit import load, panel, save_panel, frame_mm, panel_size_mm, assemble, cbar, style, C, FS_SMALL, COL1_MM, MM
+from figkit import load, panel, save_panel, frame_mm, panel_size_mm, assemble, cbar, style, C, COL1_MM, MM, PRL, PRL_CBAR, FS_PRL, FS_PRL_NOTE
 
-MAP3_MM = 78                                       # map panel size, as the live fig3
+MAP3_MM = 71.5                                     # map panel size, as the live fig3 (78 before the 7 pt letter sizes)
 PSF = 5.546097601316735                            # mm, the point-spread disc
 SQ = (-5.2, 0.0)                                   # centre of the highlighted square: bare side, clear of the edge
 MEAN_FRAC = 4.558134548052348e-15                  # fig3_tiles.attrs['mean_frac']
@@ -46,15 +47,16 @@ def map_frame(ax, B):
     """the shared furniture of panel (a): the gold edge, the 30 mm square, the side labels."""
     (x0, y0), (x1, y1) = B['edge_line']; ax.plot([x0, x1], [y0, y1], color=C['ink'], lw=0.5, ls=(0, (4, 2)), zorder=3)
     ax.set_xlim(-15, 15); ax.set_ylim(15, -15); ax.set_aspect('equal')
-    ax.set_xticks([-15, 0, 15]); ax.set_yticks([-15, 0, 15]); ax.set_xlabel('x (mm)'); ax.set_ylabel('y (mm)')
-    ax.text(0.02, 1.015, 'bare', transform=ax.transAxes, fontsize=FS_SMALL, va='bottom')
-    ax.text(0.98, 1.015, 'Au side', transform=ax.transAxes, fontsize=FS_SMALL, va='bottom', ha='right', color=C['au_text'])
+    ax.set_xticks([-10, 0, 10]); ax.set_yticks([-10, 0, 10])   # +/-15 collide in the corner at 7 pt
+    ax.set_xlabel('x (mm)'); ax.set_ylabel('y (mm)')
+    ax.text(0.02, 1.015, 'bare', transform=ax.transAxes, fontsize=FS_PRL, va='bottom')
+    ax.text(0.98, 1.015, 'Au side', transform=ax.transAxes, fontsize=FS_PRL, va='bottom', ha='right', color=C['au_text'])
 
 
 def marginal_panel(name, B, FRA):
     """(b) exactly as nb_cells/prl.py draws it, its frame as wide as (a)'s; only the fit colour is the new brick."""
     FW = FRA[1] - FRA[0]; WB = FW + 16.0
-    style(); fig = plt.figure(figsize=(WB * MM, 30 * MM)); b = fig.add_axes([14.0 / WB, 0.24, FW / WB, 0.62])
+    style(**PRL); fig = plt.figure(figsize=(WB * MM, 30 * MM)); b = fig.add_axes([14.0 / WB, 0.24, FW / WB, 0.62])
     for lo_, hi_, m_, e_ in zip(B['p_lo'], B['p_hi'], B['p_frac17'], B['p_err17']):
         b.fill_between([lo_, hi_], m_ - e_, m_ + e_, color=C['grey'], alpha=0.35, lw=0, zorder=2)
         b.plot([lo_, hi_], [m_, m_], color=C['data'], lw=0.9, solid_capstyle='butt', zorder=3)
@@ -64,8 +66,8 @@ def marginal_panel(name, B, FRA):
     pad = 0.06 * (r_[1] - r_[0]); b.set_ylim(r_[0] - pad, r_[1] + pad); b.yaxis.set_major_locator(MaxNLocator(4, integer=True))
     b.axhline(0, color=C['ink'], lw=0.4, zorder=0); b.set_xlim(-15, 15); b.set_xticks(np.arange(-15, 16, 5))
     b.axvline(B['p_edge0'], color=C['ink'], lw=0.5, ls=(0, (4, 2)), zorder=0)
-    b.text(0, 1.03, 'bare', transform=b.transAxes, fontsize=FS_SMALL, va='bottom')
-    b.text(1, 1.03, 'Au side', transform=b.transAxes, fontsize=FS_SMALL, va='bottom', ha='right', color=C['au_text'])
+    b.text(0, 1.03, 'bare', transform=b.transAxes, fontsize=FS_PRL, va='bottom')
+    b.text(1, 1.03, 'Au side', transform=b.transAxes, fontsize=FS_PRL, va='bottom', ha='right', color=C['au_text'])
     b.set_xlabel('x (mm), across the gold edge'); b.set_ylabel(r'$(\Delta E-\overline{\Delta E})/E$' + '\n' + r'($10^{-17}$)')
     FRB = frame_mm(fig, b); save_panel(fig, name, 'b_marginal')
     return FRB
@@ -82,12 +84,12 @@ def fig3_tiles():
     """the live figure, recoloured: (a) the PSF tiles."""
     name = 'prl_fig3_brickteal'
     A, B = load('prl_fig3', 'a_delta_map'), load('prl_fig3', 'b_marginal')
-    fig, ax = panel(MAP3_MM, MAP3_MM)
+    fig, ax = panel(MAP3_MM, MAP3_MM, sizes=PRL)
     f17 = 1e17 * A['frac']; lim = np.ceil(np.abs(f17).max())
     pc = PolyCollection(A['polygons'], array=f17, cmap=BRICKTEAL, edgecolors='white', linewidths=0.35)
     pc.set_clim(-lim, lim); ax.add_collection(pc); map_frame(ax, B)
     cbar(fig, ax, pc, r'$(\Delta E-\overline{\Delta E})/E$' + '\n' + r'($10^{-17}$)',
-         ticks=np.arange(-lim, lim + 1, 2 if lim > 5 else 1).astype(int).tolist())
+         ticks=np.arange(-lim, lim + 1, 2 if lim > 5 else 1).astype(int).tolist(), **PRL_CBAR)
     FRA = frame_mm(fig, ax); save_panel(fig, name, 'a_delta_map')
     print(f'{name}: PSF tiles, scale +/-{lim:.0f}e-17')
     stack(name, FRA, marginal_panel(name, B, FRA))
@@ -98,7 +100,7 @@ def fig3_binned(n):
     name = f'prl_fig3_binned{n}'
     B = load('prl_fig3', 'b_marginal')
     img, ext, noise = binned_map(n); mu, sd, nb = square_mean(img, n); lim = LIM17[n]
-    fig, ax = panel(MAP3_MM, MAP3_MM)
+    fig, ax = panel(MAP3_MM, MAP3_MM, sizes=PRL)
     im = ax.imshow(img, extent=ext, cmap=BRICKTEAL, vmin=-lim, vmax=lim, interpolation='nearest')
     map_frame(ax, B)
     sq = dict(xy=(SQ[0] - PSF / 2, SQ[1] - PSF / 2), width=PSF, height=PSF)
@@ -107,9 +109,9 @@ def fig3_binned(n):
     ax.add_patch(Rectangle(**sq, fill=False, ec=C['ink'], lw=0.6, zorder=6))
     ink = C['ink'] if abs(mu) < 0.6 * lim else 'white'
     for k, t in enumerate((f'${mu:+.1f}$', f'$\\pm{sd:.1f}$')):
-        ax.text(SQ[0], SQ[1] + (k - 0.5) * 1.6, t, ha='center', va='center', fontsize=FS_SMALL, color=ink, zorder=7)
+        ax.text(SQ[0], SQ[1] + (k - 0.5) * 1.6, t, ha='center', va='center', fontsize=FS_PRL_NOTE, color=ink, zorder=7)
     cbar(fig, ax, im, r'$(\Delta E-\overline{\Delta E})/E$' + '\n' + r'($10^{-17}$)',
-         ticks=np.arange(-lim, lim + 1, STEP17[n]).astype(int).tolist())
+         ticks=np.arange(-lim, lim + 1, STEP17[n]).astype(int).tolist(), **PRL_CBAR)
     FRA = frame_mm(fig, ax); save_panel(fig, name, 'a_delta_map')
     print(f'{name}: {n}x{n} bins ({0.1 * n:.1f} mm), noise {noise:.1f}e-17/bin, scale +/-{lim}e-17, '
           f'PSF square {mu:+.2f} +/- {sd:.2f}e-17 from {nb} bins')

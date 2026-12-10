@@ -13,8 +13,12 @@ dump('prl_fig1', 'd_timing', period_ms=5.0, exposure_ms=1.6, v0_mm_s=0.158, note
 import chain as CH
 from joint_pixel_fit import load_inputs, Model, predict
 R = pd.read_pickle(OD + '03c_joint_pixel_fit.pkl'); PX, p = R['pixels'], dict(R['shared']['value'])
-left = CH.LEFT[PX.pixel_x, PX.pixel_y]; ok = ~PX.at_limit.to_numpy() & (PX.s > 0) & (np.hypot(PX.x_mm, PX.y_mm) < 8) & (np.abs(PX.chi2_dof - 1) < 0.05)
+# the brightest bare-side pixel within 8 mm of the centre whose chi2/nu is the detector's median to +/- 0.005, a typical
+# fit (user 2026-12-10: not one that prints 1.00; |chi2/nu - 1| < 0.05 picked 1.0027, pixel 24/544 at (-3.4, -1.6) mm)
+good = ~PX.at_limit.to_numpy() & (PX.s > 0); CHI2_MED = float(PX.chi2_dof[good].median())
+left = CH.LEFT[PX.pixel_x, PX.pixel_y]; ok = good & (np.hypot(PX.x_mm, PX.y_mm) < 8) & (np.abs(PX.chi2_dof - CHI2_MED) < 0.005)
 i = PX[left & ok].s.idxmax()
+print(f'Fig. 2a pixel {PX.pixel_x[i]}/{PX.pixel_y[i]} at ({PX.x_mm[i]:.2f}, {PX.y_mm[i]:.2f}) mm: chi2/nu {PX.chi2_dof[i]:.4f} (median {CHI2_MED:.4f})')
 fy, fx = int(PX.pixel_x[i]), int(PX.pixel_y[i])
 I = load_inputs(slice(fy, fy + 1), slice(fx, fx + 1)); M = Model(I)
 s, tau, k = PX.s.to_numpy()[[i]], PX.tau.to_numpy()[[i]], PX.k.to_numpy()[[i]]

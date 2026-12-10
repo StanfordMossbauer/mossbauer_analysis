@@ -8,13 +8,14 @@ the fw / bw labels in the darker BRICK #b1583c and TEAL #3b7b89 so 5 pt text sti
 Fig. 1(c) carries the same two bands but is NOT built here: main.tex includes prl_fig1_sem.pdf, which the letter
 repo builds itself with figures/src/prl_fig1_sem.py. Its FWD / BWD constants were changed there.
 
-Writes illustrator/prl_fig2_brickteal.{ai,pdf,png}; the live prl_fig2 is left alone. Panels 2(b) and 2(c) are
-copied from panels/prl_fig2/ unchanged."""
+Writes illustrator/prl_fig2_brickteal.{ai,pdf,png} -- the letter's figures/prl_fig2.pdf; the live prl_fig2 is left
+alone. Panels 2(b) and 2(c) are copied from panels/prl_fig2/ unchanged, so run the PRL cells of nb_cells/prl.py first.
+Letter sizes (user 2026-12-10, figkit.PRL): axes and labels 7 pt, the chi2 note 6 pt, panel letters 8 pt bold."""
 import shutil
 from pathlib import Path
 import numpy as np, matplotlib.pyplot as plt
 from cmap_brickteal import BRICK, TEAL, BAND_BRICK, BAND_TEAL, BAND_ALPHA
-from figkit import load, save_panel, assemble, style, C, FS_SMALL, COL1_MM, MM, PANELS, panel_size_mm
+from figkit import load, save_panel, assemble, style, C, COL1_MM, MM, PANELS, panel_size_mm, PRL, FS_PRL, FS_PRL_NOTE
 
 BANDS = dict(fw=BAND_BRICK, bw=BAND_TEAL)       # the wash
 LABELS = dict(fw=BRICK, bw=TEAL)                # the fw / bw text, darker so it reads at 5 pt
@@ -22,16 +23,16 @@ LABELS = dict(fw=BRICK, bw=TEAL)                # the fw / bw text, darker so it
 # ---------------- Fig. 2(a): the single-pixel fine scan ----------------
 F2 = 'prl_fig2_brickteal'
 D = load('prl_fig2', 'a_pixel_spectrum')
-style(); fig = plt.figure(figsize=(84 * MM, 42 * MM)); gs = fig.add_gridspec(2, 1, height_ratios=[3, 1], hspace=0.06, left=0.1, right=0.98)
+style(**PRL); fig = plt.figure(figsize=(84 * MM, 42 * MM)); gs = fig.add_gridspec(2, 1, height_ratios=[3, 1], hspace=0.06, left=0.1, right=0.98)
 a = fig.add_subplot(gs[0]); ar = fig.add_subplot(gs[1], sharex=a)
 for d_, (lo_, hi_) in D['main_band_mm_s'].items():
     for ax_ in (a, ar): ax_.axvspan(lo_, hi_, color=BANDS[d_], alpha=BAND_ALPHA, lw=0, zorder=0)
     a.text(hi_ + 0.06 if d_ == 'fw' else lo_ - 0.06, 0.97, d_, color=LABELS[d_], ha='left' if d_ == 'fw' else 'right', va='top',
-           transform=a.get_xaxis_transform(), fontsize=FS_SMALL)
+           transform=a.get_xaxis_transform(), fontsize=FS_PRL)
 a.errorbar(D['v_mm_s'], D['rate'], D['err'], fmt='o', ms=1.0, mfc=C['data'], mec='none', ecolor=C['grey'], elinewidth=0.3, zorder=2)
 a.plot(D['v_mm_s'], D['model'], color=C['fit'], lw=0.7, zorder=3)
 a.set_ylabel('counts (norm.)'); a.tick_params(labelbottom=False)
-a.text(0.97, 0.05, f"single pixel\n$\\chi^2/\\nu$ = {D['chi2_dof']:.2f}", transform=a.transAxes, ha='right', va='bottom', fontsize=FS_SMALL)
+a.text(0.97, 0.05, f"single pixel\n$\\chi^2/\\nu$ = {D['chi2_dof']:.2f}", transform=a.transAxes, ha='right', va='bottom', fontsize=FS_PRL_NOTE)
 ar.plot(D['v_mm_s'], D['residual_sigma'], 'o', ms=0.8, color=C['data'], mec='none'); ar.axhline(0, color=C['fit'], lw=0.5)
 ar.set_ylim(-4, 4); ar.set_yticks([-3, 0, 3]); ar.set_ylabel(r'res. ($\sigma$)'); ar.set_xlabel('velocity seen by the pixel (mm/s)')
 save_panel(fig, F2, 'a_pixel_spectrum')

@@ -53,32 +53,33 @@ assemble('prl_fig1', [('a_setup', AX, AY, 'a'), ('d_timing', ix, iy, ''), ('b_st
 # ## PRL Fig. 2 — one pixel's fine scan with the model; Au and Fe thickness on the camera
 
 # %%
+from figkit import PRL, PRL_CBAR, FS_PRL, FS_PRL_NOTE        # the letter's sizes (user 2026-12-10): 7 pt axes and labels, 6 pt legends, 8 pt bold letters
 D = load('prl_fig2', 'a_pixel_spectrum')
-style(); fig = plt.figure(figsize=(84 * MM, 42 * MM)); gs = fig.add_gridspec(2, 1, height_ratios=[3, 1], hspace=0.06, left=0.1, right=0.98)   # full column width
+style(**PRL); fig = plt.figure(figsize=(84 * MM, 42 * MM)); gs = fig.add_gridspec(2, 1, height_ratios=[3, 1], hspace=0.06, left=0.1, right=0.98)   # full column width
 a = fig.add_subplot(gs[0]); ar = fig.add_subplot(gs[1], sharex=a)
 FWBW = dict(fw=('#bf573a', '#bf573a'), bw=('#3888ba', '#3888ba'))            # (band, label): cmocean balance at 0.75 (brick) / 0.25 (teal), equal lightness
 for d_, (lo_, hi_) in D['main_band_mm_s'].items():                            # velocities this pixel sees during the main-data fw / bw exposures
     for ax_ in (a, ar): ax_.axvspan(lo_, hi_, color=FWBW[d_][0], alpha=0.16, lw=0, zorder=0)
     a.text(hi_ + 0.06 if d_ == 'fw' else lo_ - 0.06, 0.97, d_, color=FWBW[d_][1], ha='left' if d_ == 'fw' else 'right', va='top',
-           transform=a.get_xaxis_transform(), fontsize=FS_SMALL)
+           transform=a.get_xaxis_transform(), fontsize=FS_PRL)
 a.errorbar(D['v_mm_s'], D['rate'], D['err'], fmt='o', ms=1.0, mfc=C['data'], mec='none', ecolor=C['grey'], elinewidth=0.3, zorder=2)
 a.plot(D['v_mm_s'], D['model'], color=C['fit'], lw=0.7, zorder=3)
 a.set_ylabel('counts (norm.)'); a.tick_params(labelbottom=False)
-a.text(0.97, 0.05, f"single pixel\n$\\chi^2/\\nu$ = {D['chi2_dof']:.2f}", transform=a.transAxes, ha='right', va='bottom', fontsize=FS_SMALL)
+a.text(0.97, 0.05, f"single pixel\n$\\chi^2/\\nu$ = {D['chi2_dof']:.2f}", transform=a.transAxes, ha='right', va='bottom', fontsize=FS_PRL_NOTE)
 ar.plot(D['v_mm_s'], D['residual_sigma'], 'o', ms=0.8, color=C['data'], mec='none'); ar.axhline(0, color=C['fit'], lw=0.5)
 ar.set_ylim(-4, 4); ar.set_yticks([-3, 0, 3]); ar.set_ylabel(r'res. ($\sigma$)'); ar.set_xlabel('velocity seen by the pixel (mm/s)')
 save_panel(fig, 'prl_fig2', 'a_pixel_spectrum')
 
 # %%
-MAP_MM = 38                                                                 # panel figure size; the map frame is ~0.775 of it (29.4 mm): b and c fill the column width (no titles; the colour-bar labels name the maps, unit on its own line)
+MAP_MM = 34.5                                                               # panel figure size; the map frame is ~0.775 of it (29.4 mm): b and c fill the column width (no titles; the colour-bar labels name the maps, unit on its own line)
 def camera_map(D, key, lim, cmap, cbl, ylabel=True):
-    fig, ax = panel(MAP_MM, MAP_MM)
+    fig, ax = panel(MAP_MM, MAP_MM, sizes=PRL)
     im = ax.imshow(D['image_nm'], extent=D['extent_mm'], cmap=cmap, vmin=lim[0], vmax=lim[1], interpolation='nearest')
-    ax.set_xlim(-15, 15); ax.set_ylim(15, -15); ax.set_xticks([-15, -5, 5, 15]); ax.set_yticks([-15, -5, 5, 15])
+    ax.set_xlim(-15, 15); ax.set_ylim(15, -15); ax.set_xticks([-10, 0, 10]); ax.set_yticks([-10, 0, 10])   # at 7 pt, ticks at +/-15 collide in the corner
     ax.set_xlabel('x (mm)')
     if ylabel: ax.set_ylabel('y (mm)')
     else: ax.tick_params(labelleft=False)
-    cbar(fig, ax, im, cbl)
+    cbar(fig, ax, im, cbl, **PRL_CBAR)
     save_panel(fig, 'prl_fig2', key)
 camera_map(load('prl_fig2', 'b_au_camera'), 'b_au_camera', (0, 320), 'YlOrBr', 'Au\n(nm)')
 camera_map(load('prl_fig2', 'c_fe_camera'), 'c_fe_camera', (480, 660), 'YlGnBu', r'$^{57}$Fe' + '\n(nm)', ylabel=False)
@@ -97,26 +98,27 @@ assemble('prl_fig2', [('a_pixel_spectrum', 3, 3, 'a'), ('b_au_camera', 3, YB, 'b
 # %%
 from matplotlib.collections import PolyCollection
 from matplotlib.ticker import MaxNLocator
+from figkit import PRL, PRL_CBAR, FS_PRL
 from cmap_balance import BALANCE                # cmocean balance, white at 0 (teal / brick arms as the fw / bw bands of Fig. 2)
 from figkit import frame_mm, panel_size_mm
-MAP3_MM = 78                                    # map panel size; the frame is ~0.775 of it: (a) spans the column width
+MAP3_MM = 71.5                                  # map panel size; the frame is ~0.775 of it: (a) spans the column width
 def fig3(name):
     A, B = load(name, 'a_delta_map'), load(name, 'b_marginal')
     det = A['frame'] == 'detector'
     XL = 'x (mm)' if det else 'u (mm), across the gold edge'; YL = 'y (mm)' if det else 'v (mm), along the edge'
     # (a) the map; a tile the edge crosses drawn as its two parts
-    fig, ax = panel(MAP3_MM, MAP3_MM)
+    fig, ax = panel(MAP3_MM, MAP3_MM, sizes=PRL)
     f17 = 1e17 * A['frac']; lim = np.ceil(np.abs(f17).max())                 # (Delta E - mean) / E in 1e-17, symmetric scale
     pc = PolyCollection(A['polygons'], array=f17, cmap=BALANCE, edgecolors='white', linewidths=0.35); pc.set_clim(-lim, lim); ax.add_collection(pc)
     (x0, y0), (x1, y1) = A['edge_line']; ax.plot([x0, x1], [y0, y1], color=C['ink'], lw=0.5, ls=(0, (4, 2)))
-    ax.set_xlim(-15, 15); ax.set_ylim(15, -15); ax.set_aspect('equal'); ax.set_xticks([-15, 0, 15]); ax.set_yticks([-15, 0, 15])
+    ax.set_xlim(-15, 15); ax.set_ylim(15, -15); ax.set_aspect('equal'); ax.set_xticks([-10, 0, 10]); ax.set_yticks([-10, 0, 10])   # +/-15 collide in the corner at 7 pt
     ax.set_xlabel(XL); ax.set_ylabel(YL)
-    ax.text(0.02, 1.015, 'bare', transform=ax.transAxes, fontsize=FS_SMALL, va='bottom'); ax.text(0.98, 1.015, 'Au side', transform=ax.transAxes, fontsize=FS_SMALL, va='bottom', ha='right', color=C['au_text'])
-    cbar(fig, ax, pc, r'$(\Delta E-\overline{\Delta E})/E$' + '\n' + r'($10^{-17}$)', ticks=np.arange(-lim, lim + 1, 2 if lim > 5 else 1).astype(int).tolist())
+    ax.text(0.02, 1.015, 'bare', transform=ax.transAxes, fontsize=FS_PRL, va='bottom'); ax.text(0.98, 1.015, 'Au side', transform=ax.transAxes, fontsize=FS_PRL, va='bottom', ha='right', color=C['au_text'])
+    cbar(fig, ax, pc, r'$(\Delta E-\overline{\Delta E})/E$' + '\n' + r'($10^{-17}$)', ticks=np.arange(-lim, lim + 1, 2 if lim > 5 else 1).astype(int).tolist(), **PRL_CBAR)
     FRA = frame_mm(fig, ax); save_panel(fig, name, 'a_delta_map')
     # (b) marginal across the edge, its frame as wide as (a)'s: bar at each block-column mean over its extent, shaded +/- 1 sigma (counting)
     FW = FRA[1] - FRA[0]; WB = FW + 16.0
-    style(); fig = plt.figure(figsize=(WB * MM, 30 * MM)); b = fig.add_axes([14.0 / WB, 0.24, FW / WB, 0.62])
+    style(**PRL); fig = plt.figure(figsize=(WB * MM, 30 * MM)); b = fig.add_axes([14.0 / WB, 0.24, FW / WB, 0.62])
     for lo_, hi_, m_, e_ in zip(B['p_lo'], B['p_hi'], B['p_frac17'], B['p_err17']):
         b.fill_between([lo_, hi_], m_ - e_, m_ + e_, color=C['grey'], alpha=0.35, lw=0, zorder=2)
         b.plot([lo_, hi_], [m_, m_], color=C['data'], lw=0.9, solid_capstyle='butt', zorder=3)
@@ -126,7 +128,7 @@ def fig3(name):
     pad = 0.06 * (r_[1] - r_[0]); b.set_ylim(r_[0] - pad, r_[1] + pad); b.yaxis.set_major_locator(MaxNLocator(4, integer=True))   # as tight as bars and band allow
     b.axhline(0, color=C['ink'], lw=0.4, zorder=0); b.set_xlim(-15, 15); b.set_xticks(np.arange(-15, 16, 5))
     b.axvline(B['p_edge0'], color=C['ink'], lw=0.5, ls=(0, (4, 2)), zorder=0)   # the edge (at y = 0 in the detector frame, where it is tilted)
-    b.text(0, 1.03, 'bare', transform=b.transAxes, fontsize=FS_SMALL, va='bottom'); b.text(1, 1.03, 'Au side', transform=b.transAxes, fontsize=FS_SMALL, va='bottom', ha='right', color=C['au_text'])
+    b.text(0, 1.03, 'bare', transform=b.transAxes, fontsize=FS_PRL, va='bottom'); b.text(1, 1.03, 'Au side', transform=b.transAxes, fontsize=FS_PRL, va='bottom', ha='right', color=C['au_text'])
     b.set_xlabel(XL if not det else 'x (mm), across the gold edge'); b.set_ylabel(r'$(\Delta E-\overline{\Delta E})/E$' + '\n' + r'($10^{-17}$)')
     FRB = frame_mm(fig, b); save_panel(fig, name, 'b_marginal')
     # assembly: (b)'s frame directly under (a)'s (the same axis across the edge), the wider label side at x = 3

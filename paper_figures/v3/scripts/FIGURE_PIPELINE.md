@@ -13,6 +13,11 @@ Kit: `scripts/figkit.py` (read it). Template: `scripts/export_prl.py` + `scripts
    -> `panels/<fig>/<panel>.png`, 300 dpi. Fonts: 6 pt labels/text (`FS`), 5 pt ticks and legend (`FS_SMALL`) — the style sets
    this; do not override with larger sizes; no titles beyond a short panel title if needed; no panel letters in the png.
    Size each panel at its PRINTED size (double column 178 mm, single column 86 mm).
+   **PRL letter figures (user 2026-12-10): 8.6 cm wide, every font 6-8 pt** -- panel letters 8 pt bold, axes (labels and
+   ticks) and text labels 7 pt (`FS_PRL`), legends and in-plot notes 6 pt (`FS_PRL_NOTE`). Draw them with
+   `panel(w, h, sizes=PRL)` / `style(**PRL)` and `cbar(..., **PRL_CBAR)`; nothing below 6 pt. The PRD keeps 6 / 5 pt.
+   The letter's Fig. 2 is `prl_fig2a_brickteal.py` (after the PRL cells, whose 2(b, c) it copies), its Fig. 3
+   `prl_fig3_binned_paper.py` -> `prl_fig3_binned8`; its Fig. 1 is built in the letter repo (`figures/src/prl_fig1_sem.py`).
 3. **Assembly** cell per figure: `assemble(fig, [(panel, x_mm, y_mm, 'a'), ...], COL2_MM or COL1_MM)` — top-left corners, y downward;
    pngs are placed at native size, letters 8 pt bold. Output `illustrator/<fig>.ai` (+ .pdf, _preview.png).
    **Drawn sketches are not pngs**: write `draw_<name>(ax)` into `scripts/sketches_<group>.py` (data-unit drawing, 6/5 pt text) and pass
