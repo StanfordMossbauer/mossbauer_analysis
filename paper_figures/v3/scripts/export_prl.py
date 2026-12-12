@@ -24,16 +24,23 @@ I = load_inputs(slice(fy, fy + 1), slice(fx, fx + 1)); M = Model(I)
 s, tau, k = PX.s.to_numpy()[[i]], PX.tau.to_numpy()[[i]], PX.k.to_numpy()[[i]]
 mod = predict(M, p, s, s * p['dilution'], tau, k, slice(0, 1))[0]
 vt = np.concatenate([M.true_velocity(I['v_drive'], p), M.true_velocity(-I['v_drive'], p)]) * PX.g[i] * k[0]
-keep = I['keep']; o = np.argsort(vt); o = o[keep[o]]; norm = np.max(mod[keep])
+# PAPER CONVENTION (user 2026-12-12): positive velocity = source moving TOWARD the absorber, the usual one. The analysis axis
+# is the opposite: its +V (the exposure the chain calls fw) moves the source away (sign fixed by the slow piezo: positive
+# current moves the source toward the absorber and D/W = -0.77e-5). So the paper axis is -vt, and the paper's fw (toward)
+# is the analysis's bw; in the analysis fw is only a name.
+vp = -vt
+keep = I['keep']; o = np.argsort(vp); o = o[keep[o]]; norm = np.max(mod[keep])
 # main data (2026-12-03): velocities this pixel sees during the fw / bw exposures, on the same axis as the scan points:
 # g k true_velocity(+-V1) cos(w + phi), w over the 1.6 ms exposure (step 05: V1 and phi of the operating point, 1.8 V)
 M05 = pd.read_pickle(OD + '05_line_position.pkl')['meta']; V1, PHI1 = float(M05['v1_lockin_mms']), float(M05['phase_rad'])
 v1t = M.true_velocity(np.array([V1, -V1]), p) * PX.g[i] * k[0]; cw = np.cos(I['w_phase'] + PHI1)
-band = {'fw': (float(v1t[0] * cw.min()), float(v1t[0] * cw.max())), 'bw': (float(v1t[1] * cw.max()), float(v1t[1] * cw.min()))}
-dump('prl_fig2', 'a_pixel_spectrum', v_mm_s=vt[o], rate=I['rate'][0][o] / norm, err=np.sqrt(I['var'][0][o]) / norm, model=mod[o] / norm,
+band_an = {'fw': v1t[0] * cw, 'bw': v1t[1] * cw}                                       # analysis axis and names
+band = {'fw': tuple(sorted(float(x) for x in (-band_an['bw'].min(), -band_an['bw'].max()))),  # paper fw = analysis bw, on -v
+        'bw': tuple(sorted(float(x) for x in (-band_an['fw'].min(), -band_an['fw'].max())))}
+dump('prl_fig2', 'a_pixel_spectrum', v_mm_s=vp[o], rate=I['rate'][0][o] / norm, err=np.sqrt(I['var'][0][o]) / norm, model=mod[o] / norm,
      residual_sigma=((I['rate'][0] - mod) / np.sqrt(I['var'][0]))[o], chi2_dof=float(PX.chi2_dof[i]), nu=int(keep.sum() - 3),
      pixel_mm=(float(PX.x_mm[i]), float(PX.y_mm[i])), g=float(PX.g[i]), main_band_mm_s=band, main_v1_lockin_mm_s=V1, main_phase_rad=PHI1,
-     note='fine scan 2026-09-09/11, fw at +V and bw at -V; counts normalised to the model maximum; main_band_mm_s = velocity seen by this pixel during the main-data fw / bw exposures')
+     note='fine scan 2026-09-09/11; PAPER convention: v > 0 = source toward the absorber (= -analysis axis), fw = the exposure toward the absorber (the analysis bw); counts normalised to the model maximum; main_band_mm_s = velocity seen by this pixel during the main-data fw / bw exposures, paper names')
 
 # ---------------- Fig. 2b, c: Au and Fe thickness on the camera ----------------
 GR = np.load(OD + '04_gold_ratio_per_pixel.npz'); X, Y = GR['X'], GR['Y']
