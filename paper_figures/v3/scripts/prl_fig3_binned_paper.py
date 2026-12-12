@@ -68,7 +68,7 @@ def marginal_panel(name, B, FRA):
     b.axvline(B['p_edge0'], color=C['ink'], lw=0.5, ls=(0, (4, 2)), zorder=0)
     b.text(0, 1.03, 'bare', transform=b.transAxes, fontsize=FS_PRL, va='bottom')
     b.text(1, 1.03, 'Au side', transform=b.transAxes, fontsize=FS_PRL, va='bottom', ha='right', color=C['au_text'])
-    b.set_xlabel('x (mm), across the gold edge'); b.set_ylabel(r'$(\Delta E-\overline{\Delta E})/E$' + '\n' + r'($10^{-17}$)')
+    b.set_xlabel('x (mm), across the gold edge'); b.set_ylabel(r'$(\delta-\bar\delta)/E$' + '\n' + r'($10^{-17}$)')
     FRB = frame_mm(fig, b); save_panel(fig, name, 'b_marginal')
     return FRB
 
@@ -88,7 +88,7 @@ def fig3_tiles():
     f17 = 1e17 * A['frac']; lim = np.ceil(np.abs(f17).max())
     pc = PolyCollection(A['polygons'], array=f17, cmap=BRICKTEAL, edgecolors='white', linewidths=0.35)
     pc.set_clim(-lim, lim); ax.add_collection(pc); map_frame(ax, B)
-    cbar(fig, ax, pc, r'$(\Delta E-\overline{\Delta E})/E$' + '\n' + r'($10^{-17}$)',
+    cbar(fig, ax, pc, r'$(\delta-\bar\delta)/E$' + '\n' + r'($10^{-17}$)',
          ticks=np.arange(-lim, lim + 1, 2 if lim > 5 else 1).astype(int).tolist(), **PRL_CBAR)
     FRA = frame_mm(fig, ax); save_panel(fig, name, 'a_delta_map')
     print(f'{name}: PSF tiles, scale +/-{lim:.0f}e-17')
@@ -110,7 +110,7 @@ def fig3_binned(n):
     ink = C['ink'] if abs(mu) < 0.6 * lim else 'white'
     for k, t in enumerate((f'${mu:+.1f}$', f'$\\pm{sd:.1f}$')):
         ax.text(SQ[0], SQ[1] + (k - 0.5) * 1.6, t, ha='center', va='center', fontsize=FS_PRL_NOTE, color=ink, zorder=7)
-    cbar(fig, ax, im, r'$(\Delta E-\overline{\Delta E})/E$' + '\n' + r'($10^{-17}$)',
+    cbar(fig, ax, im, r'$(\delta-\bar\delta)/E$' + '\n' + r'($10^{-17}$)',
          ticks=np.arange(-lim, lim + 1, STEP17[n]).astype(int).tolist(), **PRL_CBAR)
     FRA = frame_mm(fig, ax); save_panel(fig, name, 'a_delta_map')
     print(f'{name}: {n}x{n} bins ({0.1 * n:.1f} mm), noise {noise:.1f}e-17/bin, scale +/-{lim}e-17, '
