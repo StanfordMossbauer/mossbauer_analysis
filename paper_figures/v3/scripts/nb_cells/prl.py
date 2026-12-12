@@ -110,7 +110,9 @@ def fig3(name):
     fig, ax = panel(MAP3_MM, MAP3_MM, sizes=PRL)
     f17 = 1e17 * A['frac']; lim = np.ceil(np.abs(f17).max())                 # (delta - mean delta) / E in 1e-17, symmetric scale
     pc = PolyCollection(A['polygons'], array=f17, cmap=BALANCE, edgecolors='white', linewidths=0.35); pc.set_clim(-lim, lim); ax.add_collection(pc)
-    (x0, y0), (x1, y1) = A['edge_line']; ax.plot([x0, x1], [y0, y1], color=C['ink'], lw=1.0, ls=(0, (4, 2)))
+    (x0, y0), (x1, y1) = A['edge_line']
+    u_ = np.array([x1 - x0, y1 - y0]) / np.hypot(x1 - x0, y1 - y0); E_ = 1.5           # the edge runs 1.5 mm past the square at both ends
+    ax.plot([x0 - E_ * u_[0], x1 + E_ * u_[0]], [y0 - E_ * u_[1], y1 + E_ * u_[1]], color=C['ink'], lw=1.0, ls=(0, (4, 2)), clip_on=False)
     ax.set_xlim(-15, 15); ax.set_ylim(15, -15); ax.set_aspect('equal'); ax.set_xticks([-10, 0, 10]); ax.set_yticks([-10, 0, 10])   # +/-15 collide in the corner at 7 pt
     ax.set_xlabel(XL); ax.set_ylabel(YL)
     ax.text(0.02, 1.015, 'bare', transform=ax.transAxes, fontsize=FS_PRL, va='bottom'); ax.text(0.98, 1.015, 'Au side', transform=ax.transAxes, fontsize=FS_PRL, va='bottom', ha='right', color=C['au_text'])

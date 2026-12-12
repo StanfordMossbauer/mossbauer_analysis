@@ -45,7 +45,9 @@ def square_mean(img, n):
 
 def map_frame(ax, B):
     """the shared furniture of panel (a): the gold edge, the 30 mm square, the side labels."""
-    (x0, y0), (x1, y1) = B['edge_line']; ax.plot([x0, x1], [y0, y1], color=C['ink'], lw=1.0, ls=(0, (4, 2)), zorder=3)
+    (x0, y0), (x1, y1) = B['edge_line']
+    u_ = np.array([x1 - x0, y1 - y0]) / np.hypot(x1 - x0, y1 - y0); E_ = 1.5           # the edge runs 1.5 mm past the square at both ends
+    ax.plot([x0 - E_ * u_[0], x1 + E_ * u_[0]], [y0 - E_ * u_[1], y1 + E_ * u_[1]], color=C['ink'], lw=1.0, ls=(0, (4, 2)), zorder=3, clip_on=False)
     ax.set_xlim(-15, 15); ax.set_ylim(15, -15); ax.set_aspect('equal')
     ax.set_xticks([-10, 0, 10]); ax.set_yticks([-10, 0, 10])   # +/-15 collide in the corner at 7 pt
     ax.set_xlabel('x (mm)'); ax.set_ylabel('y (mm)')
