@@ -106,7 +106,7 @@ dump('prd_26_slow_piezo', 'c_allan', tau_days=AT.tau_days.values, allan=AT.allan
      tau_min=int(AT.tau_days[j0]), allan_min=float(AT.allan[j0]))
 # W_LINE: the v3 line width, read at the top
 dv = abs(float(SU['D'])) * W_LINE * 1e6; dve = float(SU['D_err']) * W_LINE * 1e6
-dump('prd_26_slow_piezo', 'd_strain_gauge', labels=['Mössbauer |D| W', 'strain gauge', r'strain gauge $\times\langle g\rangle$'], dv_nm_s=[dv, 2.35, 2.09], dv_err=[dve, 0.0, 0.0],
+dump('prd_26_slow_piezo', 'd_strain_gauge', labels=['Mössbauer |D|', 'strain gauge', r'strain gauge $\times\langle g\rangle$'], dv_nm_s=[dv, 2.35, 2.09], dv_err=[dve, 0.0, 0.0],
      ratio_moessbauer_over_sg=dv / 2.35, note='strain-gauge numbers from INDEX.md prd_26 (dV/dt = 0.4705 uV/s x 2.5 nm/uV, x 2 for the polarity difference; <g> = 0.89); '
      'no product file; sign relation not documented, so magnitudes')
 print(f'prd_26: |Delta v| Moessbauer {dv:.2f} +/- {dve:.2f} nm/s vs strain gauge 2.35 nm/s')
