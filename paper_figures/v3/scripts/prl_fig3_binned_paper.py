@@ -45,7 +45,7 @@ def square_mean(img, n):
 
 def map_frame(ax, B):
     """the shared furniture of panel (a): the gold edge, the 30 mm square, the side labels."""
-    (x0, y0), (x1, y1) = B['edge_line']; ax.plot([x0, x1], [y0, y1], color=C['ink'], lw=0.5, ls=(0, (4, 2)), zorder=3)
+    (x0, y0), (x1, y1) = B['edge_line']; ax.plot([x0, x1], [y0, y1], color=C['ink'], lw=1.0, ls=(0, (4, 2)), zorder=3)
     ax.set_xlim(-15, 15); ax.set_ylim(15, -15); ax.set_aspect('equal')
     ax.set_xticks([-10, 0, 10]); ax.set_yticks([-10, 0, 10])   # +/-15 collide in the corner at 7 pt
     ax.set_xlabel('x (mm)'); ax.set_ylabel('y (mm)')
@@ -65,7 +65,7 @@ def marginal_panel(name, B, FRA):
     r_ = [min(np.min(B['p_frac17'] - B['p_err17']), B['fit_lo17'].min()), max(np.max(B['p_frac17'] + B['p_err17']), B['fit_hi17'].max())]
     pad = 0.06 * (r_[1] - r_[0]); b.set_ylim(r_[0] - pad, r_[1] + pad); b.yaxis.set_major_locator(MaxNLocator(4, integer=True))
     b.axhline(0, color=C['ink'], lw=0.4, zorder=0); b.set_xlim(-15, 15); b.set_xticks(np.arange(-15, 16, 5))
-    b.axvline(B['p_edge0'], color=C['ink'], lw=0.5, ls=(0, (4, 2)), zorder=0)
+    b.axvline(B['p_edge0'], color=C['ink'], lw=1.0, ls=(0, (4, 2)), zorder=0)
     b.text(0, 1.03, 'bare', transform=b.transAxes, fontsize=FS_PRL, va='bottom')
     b.text(1, 1.03, 'Au side', transform=b.transAxes, fontsize=FS_PRL, va='bottom', ha='right', color=C['au_text'])
     b.set_xlabel('x (mm), across the gold edge'); b.set_ylabel(r'$(\delta-\bar\delta)/E$' + '\n' + r'($10^{-17}$)')

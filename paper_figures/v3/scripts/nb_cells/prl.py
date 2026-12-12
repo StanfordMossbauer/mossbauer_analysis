@@ -110,7 +110,7 @@ def fig3(name):
     fig, ax = panel(MAP3_MM, MAP3_MM, sizes=PRL)
     f17 = 1e17 * A['frac']; lim = np.ceil(np.abs(f17).max())                 # (delta - mean delta) / E in 1e-17, symmetric scale
     pc = PolyCollection(A['polygons'], array=f17, cmap=BALANCE, edgecolors='white', linewidths=0.35); pc.set_clim(-lim, lim); ax.add_collection(pc)
-    (x0, y0), (x1, y1) = A['edge_line']; ax.plot([x0, x1], [y0, y1], color=C['ink'], lw=0.5, ls=(0, (4, 2)))
+    (x0, y0), (x1, y1) = A['edge_line']; ax.plot([x0, x1], [y0, y1], color=C['ink'], lw=1.0, ls=(0, (4, 2)))
     ax.set_xlim(-15, 15); ax.set_ylim(15, -15); ax.set_aspect('equal'); ax.set_xticks([-10, 0, 10]); ax.set_yticks([-10, 0, 10])   # +/-15 collide in the corner at 7 pt
     ax.set_xlabel(XL); ax.set_ylabel(YL)
     ax.text(0.02, 1.015, 'bare', transform=ax.transAxes, fontsize=FS_PRL, va='bottom'); ax.text(0.98, 1.015, 'Au side', transform=ax.transAxes, fontsize=FS_PRL, va='bottom', ha='right', color=C['au_text'])
@@ -127,7 +127,7 @@ def fig3(name):
     r_ = [min(np.min(B['p_frac17'] - B['p_err17']), B['fit_lo17'].min()), max(np.max(B['p_frac17'] + B['p_err17']), B['fit_hi17'].max())]
     pad = 0.06 * (r_[1] - r_[0]); b.set_ylim(r_[0] - pad, r_[1] + pad); b.yaxis.set_major_locator(MaxNLocator(4, integer=True))   # as tight as bars and band allow
     b.axhline(0, color=C['ink'], lw=0.4, zorder=0); b.set_xlim(-15, 15); b.set_xticks(np.arange(-15, 16, 5))
-    b.axvline(B['p_edge0'], color=C['ink'], lw=0.5, ls=(0, (4, 2)), zorder=0)   # the edge (at y = 0 in the detector frame, where it is tilted)
+    b.axvline(B['p_edge0'], color=C['ink'], lw=1.0, ls=(0, (4, 2)), zorder=0)   # the edge (at y = 0 in the detector frame, where it is tilted)
     b.text(0, 1.03, 'bare', transform=b.transAxes, fontsize=FS_PRL, va='bottom'); b.text(1, 1.03, 'Au side', transform=b.transAxes, fontsize=FS_PRL, va='bottom', ha='right', color=C['au_text'])
     b.set_xlabel(XL if not det else 'x (mm), across the gold edge'); b.set_ylabel(r'$(\delta-\bar\delta)/E$' + '\n' + r'($10^{-17}$)')
     FRB = frame_mm(fig, b); save_panel(fig, name, 'b_marginal')
