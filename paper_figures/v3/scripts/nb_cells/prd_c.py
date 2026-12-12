@@ -297,12 +297,11 @@ save_panel(fig, F, 'a_sample_map')
 assemble(F, [('a_sample_map', 2, 2, '')], COL1_MM)
 
 # %% [markdown]
-# ### prd_29 — uncertainty of the half differences: block bootstrap in point-spread blocks (30 mm square)
+# ### prd_29 — uncertainty of Au − bare (the signal fit) and of top − bottom: block bootstrap in point-spread blocks (30 mm square)
 
 # %%
-F = 'prd_29_uncertainty_budget'; D = load(F, 'a_block_scan'); Q = ['bare − Au', 'top − bottom']
-QL = {'bare − Au': 'Au − bare (split)', 'top − bottom': 'top − bottom'}; QS = {'bare − Au': -1.0, 'top − bottom': 1.0}   # the result is Au − bare (user 2026-12-12); this row is the gold-edge split
-#   # the two half-split rows are exported but not drawn
+F = 'prd_29_uncertainty_budget'; D = load(F, 'a_block_scan'); Q = ['Au − bare', 'top − bottom']
+QL = {'Au − bare': 'Au − bare', 'top − bottom': 'top − bottom'}   # Au − bare = the headline signal fit (user 2026-12-12), top − bottom = the split
 COLS = ['#d1495b', '#3d7bbf']
 fig, ax = panel(86, 50)
 for q, col in zip(Q, COLS):
@@ -316,7 +315,7 @@ ev_twin(ax, 14400.0, 1e-17, -13, axis='y', label='error')
 save_panel(fig, F, 'a_block_scan')
 
 # %%
-D = load(F, 'b_values'); KQ = [list(D['quantities']).index(q) for q in Q]; D = {**D, **{k: np.asarray(D[k])[KQ] for k in ('value', 'stat', 'total')}}; D['value'] = D['value'] * np.array([QS[q] for q in Q]) * K17; D['stat'] = D['stat'] * K17; D['total'] = D['total'] * K17
+D = load(F, 'b_values'); KQ = [list(D['quantities']).index(q) for q in Q]; D = {**D, **{k: np.asarray(D[k])[KQ] for k in ('value', 'stat', 'total')}}; D['value'] = D['value'] * K17; D['stat'] = D['stat'] * K17; D['total'] = D['total'] * K17
 fig, ax = panel(86, 50); yy = np.arange(len(Q))
 ax.errorbar(D['value'], yy + 0.12, xerr=D['total'], fmt='s', ms=2.2, color=C['fit'], elinewidth=0.7, capsize=1.5, label=f"counting + structure ({D['psf_mm']:.1f} mm blocks)")
 ax.errorbar(D['value'], yy - 0.12, xerr=D['stat'], fmt='o', ms=2.2, color=C['band1'], elinewidth=0.7, capsize=1.5, label='counting only')

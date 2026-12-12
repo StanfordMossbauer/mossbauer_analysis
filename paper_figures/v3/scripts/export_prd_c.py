@@ -149,15 +149,53 @@ dump('prd_28_sample_plane', 'a_sample_map', image_pct=REC.astype(np.float32), go
      lam=float(S2['lam']), chi2_n=float(S2['chi2_n']), fwhm_mm=float(S2['point_response'].fwhm_diameter_mm.median()), cell_noise_pct=float(np.nanmedian(NOI)),
      note='marginal bands: cell noise added as if independent (approximation)')
 
-# ================= prd_29: uncertainty of the half differences (30 mm square, block bootstrap in PSF blocks) =================
+# ================= prd_29: uncertainty of Au − bare (the headline signal fit) and of top − bottom (30 mm square, block bootstrap) =================
+# Au − bare is the headline (user 2026-12-08 / 2026-12-12): the fit delta_i = c + Dg F_i, F_i = covered gold fraction of the pixel's
+# source disc, Au − bare = +Dg, as prl_fig3_rotated.py detector (user 2026-12-12: Fig. 29 shows the fit, not the split). Its error
+# against the block size is the same bootstrap as the split's scan of psf_block_map_full.py (blocks with edges at x, y = 0, 2000
+# draws, seed 5); asserted below: the split's saved scan is reproduced exactly with these blocks and draws, and the fit at the PSF
+# with 4000 draws is the headline (prl/fig3d_marginals.pkl). top − bottom stays the split estimator (it has no signal shape).
+sys.path[:0] = [REPO + '/complete_analysis_v3', REPO + '/complete_analysis_v3/tools']
+import chain as _CH, headline as _H
+from geometry import gold_fraction as _gold_fraction
+_OD = _CH.OUT_DIR; _X, _Y, _BARE, _PSF = _H.geometry(_OD)
+_MM = pd.read_pickle(_OD / '03_measurement_model.pkl')['meta']; _P4 = pd.read_pickle(_OD / '04_geometry_14keV.pkl')['fit_14keV']['p']
+_XS, _YS = 1000 * np.array(_MM['source_centre_m'])
+_FG = _gold_fraction(_X, _Y, _P4['x_e'], _P4['phi_e'], _P4['d_sa'], _XS, _YS, 1000 * _MM['distance_sd'], 1000 * _MM['source_radius'])
+assert ((_FG < 0.5) == _BARE).all(), 'template and bare mask disagree'
+_d, _e = FD['delta'].astype(float), FD['err'].astype(float)
+_OK = FD['ok'] & np.isfinite(_d) & np.isfinite(_e) & (_e > 0) & (np.abs(_X) <= 15) & (np.abs(_Y) <= 15)
+_x, _y, _dd, _w, _bare, _f = _X[_OK], _Y[_OK], _d[_OK], 1 / _e[_OK] ** 2, _BARE[_OK], _FG[_OK]
+def _solve(s):                                                     # weighted LS of delta = c + Dg F from the five sums
+    det = s[0] * s[2] - s[1] ** 2
+    return (s[2] * s[3] - s[1] * s[4]) / det, (s[0] * s[4] - s[1] * s[3]) / det
+def _boot(b, n, seed=5):                                           # std of Dg and of the split over block-bootstrap draws
+    lab = (np.floor(_y / b).astype(int) + 500) * 1000 + np.floor(_x / b).astype(int) + 500
+    u, inv = np.unique(lab, return_inverse=True); nb = u.size; bs = lambda a: np.bincount(inv, a, nb)
+    cnt = np.stack([np.bincount(r, minlength=nb) for r in np.random.default_rng(seed).integers(0, nb, (n, nb))]).astype(float)
+    S = np.stack([bs(a * s) for a in (_w * _dd, _w) for s in (_bare, ~_bare)]); T = cnt @ S.T
+    Qs = np.stack([bs(a) for a in (_w, _w * _f, _w * _f * _f, _w * _dd, _w * _dd * _f)])
+    return float(np.std(_solve((cnt @ Qs.T).T)[1])), float(np.std(T[:, 0] / T[:, 2] - T[:, 1] / T[:, 3])), nb
+_s = np.array([np.sum(a) for a in (_w, _w * _f, _w * _f * _f, _w * _dd, _w * _dd * _f)]); _, DG = _solve(_s)
+DG_STAT = float(np.sqrt(_s[0] / (_s[0] * _s[2] - _s[1] ** 2)))     # counting only (formal LS error)
+DG_ERR, _, _NB = _boot(_PSF, 4000)
+_M3 = pd.read_pickle(REPO + '/paper_figures/v3/prl/fig3d_marginals.pkl')
+assert abs(DG - _M3['dg']) < 1e-12 and abs(DG_ERR - _M3['dg_err']) < 1e-12 and _NB == 36, 'not the headline fit'
 PB = pd.read_pickle(OD + 'psf_block_map_full_v1.pkl'); TB = PB['table']; SC = PB['block_scan']
-Q = ['left - right', 'top - bottom', 'left - right, top half', 'left - right, bottom half']
-QL = ['bare − Au', 'top − bottom', 'bare − Au, top half', 'bare − Au, bottom half']
-dump('prd_29_uncertainty_budget', 'a_block_scan', quantities=QL, block_mm=np.sort(SC.block_mm.unique()),
-     err={ql: SC[SC.quantity == q].sort_values('block_mm').err_1e5.to_numpy() for q, ql in zip(Q, QL)},
-     n_blocks={ql: SC[SC.quantity == q].sort_values('block_mm').n_blocks.to_numpy() for q, ql in zip(Q, QL)},
-     stat={ql: float(TB.loc[q, 'stat_1e5']) for q, ql in zip(Q, QL)}, psf_mm=float(PB['psf_mm']), ev_per_delta=float(PB['ev_per_delta']),
-     note='1e-5 of delta; block bootstrap (2000 draws) of each half difference against the block size, blocks with edges at x, y = 0; 30 mm square; stat = counting only')
-dump('prd_29_uncertainty_budget', 'b_values', quantities=QL, value=TB.loc[Q, 'value_1e5'].to_numpy(), stat=TB.loc[Q, 'stat_1e5'].to_numpy(),
-     total=TB.loc[Q, 'err_1e5'].to_numpy(), structure=TB.loc[Q, 'structure_1e5'].to_numpy(), n_blocks=TB.loc[Q, 'n_blocks'].to_numpy(),
-     psf_mm=float(PB['psf_mm']), ev_per_delta=float(PB['ev_per_delta']), note='total = block bootstrap in PSF blocks (4000 draws), includes counting')
+assert abs(float(PB['psf_mm']) - _PSF) < 1e-9
+BMM = np.sort(SC.block_mm.unique()); SLR = SC[SC.quantity == 'left - right'].sort_values('block_mm'); STB = SC[SC.quantity == 'top - bottom'].sort_values('block_mm')
+_scan = [_boot(b, 2000) for b in BMM]
+assert np.allclose([1e5 * s for _, s, _ in _scan], SLR.err_1e5, rtol=0, atol=1e-9) and [n for _, _, n in _scan] == list(SLR.n_blocks), 'blocks / draws differ from the saved split scan'
+QL = ['Au − bare', 'top − bottom']
+dump('prd_29_uncertainty_budget', 'a_block_scan', quantities=QL, block_mm=BMM,
+     err={'Au − bare': np.array([1e5 * f_ for f_, _, _ in _scan]), 'top − bottom': STB.err_1e5.to_numpy()},
+     n_blocks={'Au − bare': np.array([n for _, _, n in _scan]), 'top − bottom': STB.n_blocks.to_numpy()},
+     stat={'Au − bare': 1e5 * DG_STAT, 'top − bottom': float(TB.loc['top - bottom', 'stat_1e5'])}, psf_mm=float(PB['psf_mm']), ev_per_delta=float(PB['ev_per_delta']),
+     note='1e-5 of delta; block bootstrap (2000 draws, seed 5) against the block size, blocks with edges at x, y = 0; 30 mm square; '
+          'Au − bare = the signal fit (headline), top − bottom = the split; stat = counting only')
+dump('prd_29_uncertainty_budget', 'b_values', quantities=QL,
+     value=np.array([1e5 * DG, float(TB.loc['top - bottom', 'value_1e5'])]), stat=np.array([1e5 * DG_STAT, float(TB.loc['top - bottom', 'stat_1e5'])]),
+     total=np.array([1e5 * DG_ERR, float(TB.loc['top - bottom', 'err_1e5'])]),
+     structure=np.array([1e5 * np.sqrt(DG_ERR ** 2 - DG_STAT ** 2), float(TB.loc['top - bottom', 'structure_1e5'])]), n_blocks=np.array([_NB, int(TB.loc['top - bottom', 'n_blocks'])]),
+     psf_mm=float(PB['psf_mm']), ev_per_delta=float(PB['ev_per_delta']),
+     note='1e-5 of delta; total = block bootstrap in PSF blocks (4000 draws, seed 5), includes counting; Au − bare = the headline signal fit (sign Au − bare)')
