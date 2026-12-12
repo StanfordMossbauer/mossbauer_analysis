@@ -18,6 +18,10 @@ Kit: `scripts/figkit.py` (read it). Template: `scripts/export_prl.py` + `scripts
    `panel(w, h, sizes=PRL)` / `style(**PRL)` and `cbar(..., **PRL_CBAR)`; nothing below 6 pt. The PRD keeps 6 / 5 pt.
    The letter's Fig. 2 is `prl_fig2a_brickteal.py` (after the PRL cells, whose 2(b, c) it copies), its Fig. 3
    `prl_fig3_binned_paper.py` -> `prl_fig3_binned8`; its Fig. 1 is built in the letter repo (`figures/src/prl_fig1_sem.py`).
+   **Conventions in every paper figure (user 2026-12-12):** velocities in the usual convention, v > 0 = source moving
+   toward the absorber, i.e. plot MINUS the chain's velocity (its +V is the receding exposure); fw / bw by that convention
+   (fw = toward = the chain's `bw`), so absolute fw - bw quantities flip sign; the result is Au − bare = +D_g (flip the sign of
+   any bare − Au value). δ, δ̄, D and maps of δ are unchanged. The sign is fixed by the slow piezo (numbers.md §2).
 3. **Assembly** cell per figure: `assemble(fig, [(panel, x_mm, y_mm, 'a'), ...], COL2_MM or COL1_MM)` — top-left corners, y downward;
    pngs are placed at native size, letters 8 pt bold. Output `illustrator/<fig>.ai` (+ .pdf, _preview.png).
    **Drawn sketches are not pngs**: write `draw_<name>(ax)` into `scripts/sketches_<group>.py` (data-unit drawing, 6/5 pt text) and pass

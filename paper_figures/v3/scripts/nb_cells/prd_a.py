@@ -57,7 +57,7 @@ assemble('prd_01_energy_windows', [('a_main_spectrum', 3, 3, 'a'), ('b_on_off', 
 
 # %%
 for j, (key, tk) in enumerate((('a_eps_map', [-40, -20, 0, 20, 40]), ('b_w_map', [-0.1, -0.05, 0, 0.05, 0.1]))):
-    D = load('prd_02_fwbw_shape', key)
+    D = load('prd_02_fwbw_shape', key); D = {**D, 'image': -np.asarray(D['image'])}   # fw / bw by the usual convention (fw = toward the absorber = the chain's bw): eps, w of fw - bw flip sign
     fig_, ax = pa_map(D, w=46, cmap='RdBu_r', ticks=tk, ylabel=(j == 0))
     if j == 0:
         ax.text(0.0, -0.2, f"tile fits: median $\\chi^2/\\nu$ = {D['chi2_tile_median']:.3f} ({D['chi2_without_shape']:.2f} without $\\epsilon$, $w$)",
@@ -67,6 +67,7 @@ for j, (key, tk) in enumerate((('a_eps_map', [-40, -20, 0, 20, 40]), ('b_w_map',
 # %%
 for key in ('c_eps_by_product', 'd_w_by_product'):
     D = load('prd_02_fwbw_shape', key); xs = np.array([0, 1, 2, 3, 4, 5, 6.6, 8.0])
+    D = {**D, 'value': -np.asarray(D['value']), 'whole': -D['whole']}   # usual fw / bw names: sign flips
     fig_, ax = panel(46, 17)
     ax.errorbar(xs[:6], D['value'][:6], D['err'][:6], fmt='o', ms=1.8, color=C['data'], elinewidth=0.5)
     ax.errorbar(xs[6:], D['value'][6:], D['err'][6:], fmt='s', ms=1.8, color=C['det'], elinewidth=0.5)

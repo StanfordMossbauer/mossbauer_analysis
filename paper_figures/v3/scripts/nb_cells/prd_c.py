@@ -296,12 +296,14 @@ assemble(F, [('a_sample_map', 2, 2, '')], COL1_MM)
 # ### prd_29 — uncertainty of the half differences: block bootstrap in point-spread blocks (30 mm square)
 
 # %%
-F = 'prd_29_uncertainty_budget'; D = load(F, 'a_block_scan'); Q = ['bare − Au', 'top − bottom']   # the two half-split rows are exported but not drawn
+F = 'prd_29_uncertainty_budget'; D = load(F, 'a_block_scan'); Q = ['bare − Au', 'top − bottom']
+QL = {'bare − Au': 'Au − bare (split)', 'top − bottom': 'top − bottom'}; QS = {'bare − Au': -1.0, 'top − bottom': 1.0}   # the result is Au − bare (user 2026-12-12); this row is the gold-edge split
+#   # the two half-split rows are exported but not drawn
 COLS = ['#d1495b', '#3d7bbf']
 fig, ax = panel(86, 50)
 for q, col in zip(Q, COLS):
     k_ = D['n_blocks'][q] >= 8
-    ax.plot(D['block_mm'][k_], D['err'][q][k_], 'o-', color=col, ms=2, lw=0.7, label=q)
+    ax.plot(D['block_mm'][k_], D['err'][q][k_], 'o-', color=col, ms=2, lw=0.7, label=QL[q])
     ax.axhline(D['stat'][q], color=col, lw=0.5, ls=':')
 ax.axvline(D['psf_mm'], color=C['ink'], lw=0.5, ls='--'); ax.text(D['psf_mm'] - 0.15, 0.04, f"point-spread\ndisc {D['psf_mm']:.1f} mm", fontsize=FS_SMALL, va='bottom', ha='right')
 ax.set_xlim(0, 10); ax.set_ylim(0, 2.2); ax.set_xlabel('block size (mm)'); ax.set_ylabel(r'bootstrap error ($10^{-5}$ of $W$)')
@@ -310,12 +312,12 @@ ev_twin(ax, D['ev_per_delta'], 1e-5, -13, axis='y', label='error')
 save_panel(fig, F, 'a_block_scan')
 
 # %%
-D = load(F, 'b_values'); KQ = [list(D['quantities']).index(q) for q in Q]; D = {**D, **{k: np.asarray(D[k])[KQ] for k in ('value', 'stat', 'total')}}
+D = load(F, 'b_values'); KQ = [list(D['quantities']).index(q) for q in Q]; D = {**D, **{k: np.asarray(D[k])[KQ] for k in ('value', 'stat', 'total')}}; D['value'] = D['value'] * np.array([QS[q] for q in Q])
 fig, ax = panel(86, 50); yy = np.arange(len(Q))
 ax.errorbar(D['value'], yy + 0.12, xerr=D['total'], fmt='s', ms=2.2, color=C['fit'], elinewidth=0.7, capsize=1.5, label=f"counting + structure ({D['psf_mm']:.1f} mm blocks)")
 ax.errorbar(D['value'], yy - 0.12, xerr=D['stat'], fmt='o', ms=2.2, color=C['band1'], elinewidth=0.7, capsize=1.5, label='counting only')
 for k_ in range(len(Q)):
-    ax.text(-5.8, k_ - 0.33, f"{Q[k_]}: {D['value'][k_]:+.2f}$\\pm${D['total'][k_]:.2f}", fontsize=FS_SMALL, va='center', ha='left', color='#5f6368')
+    ax.text(-5.8, k_ - 0.33, f"{QL[Q[k_]]}: {D['value'][k_]:+.2f}$\\pm${D['total'][k_]:.2f}", fontsize=FS_SMALL, va='center', ha='left', color='#5f6368')
 ax.axvline(0, color=C['ink'], lw=0.3); ax.set_yticks(yy); ax.set_yticklabels([]); ax.set_xlim(-6, 6); ax.set_ylim(1.6, -0.9); ax.tick_params(left=False, right=False)
 ax.set_xlabel(r'difference ($10^{-5}$ of $W$)'); ax.legend(loc='upper right', handlelength=1.0)
 ev_twin(ax, D['ev_per_delta'], 1e-5, -13, axis='x', label='difference')

@@ -9,7 +9,7 @@ import sketches_prd_b as SK
 def prdb_fit_panel(fig_name, key, w_mm, h_mm, ylim, xlim, ylab=True, xlab=True, res='pct', res_lim=1.3, xlabel='drive velocity (mm/s)',
                    tl=None, tr=None, tl_color=None, ms=1.0):
     """One fit unit: data + model on top, residual below (one plot, one png)."""
-    D = load(fig_name, key)
+    D = load(fig_name, key); D = {**D, 'v_mm_s': -np.asarray(D['v_mm_s'])}   # usual velocity convention (user 2026-12-12): v > 0 = source toward the absorber = -(the chain's axis)
     style(); f = plt.figure(figsize=(w_mm * MM, h_mm * MM)); gs = f.add_gridspec(2, 1, height_ratios=[3, 1.15], hspace=0, left=0.02, right=0.98, top=0.98, bottom=0.02)
     a = f.add_subplot(gs[0]); ar = f.add_subplot(gs[1], sharex=a)
     a.errorbar(D['v_mm_s'], D['rate'], D['err'], fmt='o', ms=ms, mfc=C['data'], mec='none', ecolor=C['grey'], elinewidth=0.3, zorder=2)
@@ -86,7 +86,8 @@ cols12 = plt.cm.viridis(np.linspace(0.0, 0.85, 3))
 for key, vk, xl in (('b_models_drive_axis', 'v_drive', 'drive velocity (mm/s)'), ('c_models_seen_axis', 'v_seen', 'velocity seen by the pixel (mm/s)')):
     D = load(F12, key); fig_, ax = panel(81, 38)
     for j, cv in enumerate(D['curves']):
-        ax.plot(cv[vk], cv['model_drive'], lw=0.7, color=cols12[j % 3], ls='-' if cv['side'] == 'bare' else (0, (3, 1.5)), label=f"{cv['side']}, $g$ = {cv['g']:.2f}")
+        ax.plot(-np.asarray(cv[vk]), cv['model_drive'],   # usual convention: v -> -v
+                lw=0.7, color=cols12[j % 3], ls='-' if cv['side'] == 'bare' else (0, (3, 1.5)), label=f"{cv['side']}, $g$ = {cv['g']:.2f}")
     ax.set_xlim(-5.2, 5.2); ax.set_xlabel(xl)
     if key.startswith('b'):
         ax.set_ylabel('model (norm.)'); hs, ls = ax.get_legend_handles_labels(); ax.legend(hs[:3], ls[:3], loc='lower left', handlelength=2.0)
@@ -129,7 +130,7 @@ assemble(F13, prdb_grid(F13, [[k for k, *_ in P13]], x0=3.0, gap_x=10.0), COL2_M
 # ### PRD Fig. 14 — nightly 12-step scan with the model; v2 depth-ratio spatial response
 
 # %%
-F14 = 'prd_14_nightly_depth'; D = load(F14, 'a_nightly_scan')
+F14 = 'prd_14_nightly_depth'; D = load(F14, 'a_nightly_scan'); D = {**D, 'v_mm_s': -np.asarray(D['v_mm_s']), 'model_v': -np.asarray(D['model_v'])}   # usual velocity convention (user 2026-12-12): v > 0 = source toward the absorber = -(the chain's axis)
 style(); fig_ = plt.figure(figsize=(72 * MM, 48 * MM)); gs = fig_.add_gridspec(2, 1, height_ratios=[3, 1.3], hspace=0)
 a = fig_.add_subplot(gs[0]); ar = fig_.add_subplot(gs[1], sharex=a)
 a.plot(D['model_v'], D['model'], color=C['fit'], lw=0.6, zorder=2)
@@ -205,7 +206,7 @@ assemble(F15, prdb_grid(F15, [['a_velocity_vs_vpp', 'b_daily_velocity']], x0=3.0
 # ### PRD Fig. 16 — measurement-model ingredients
 
 # %%
-F16 = 'prd_16_model_ingredients'; D = load(F16, 'a_T0'); fig_, a = panel(70, 42)
+F16 = 'prd_16_model_ingredients'; D = load(F16, 'a_T0'); D = {**D, 'v_mm_s': -np.asarray(D['v_mm_s'])}; fig_, a = panel(70, 42)   # usual velocity convention (user 2026-12-12): v > 0 = source toward the absorber = -(the chain's axis)
 for t, ls, col in ((400, (0, (3, 1.5)), C['grey']), (605, '-', C['ink']), (800, (0, (1, 1)), C['grey'])):
     a.plot(D['v_mm_s'], D['T'][t], ls=ls, color=col, lw=0.7 if t == 605 else 0.6, label=f'{t} nm')
 a.set_xlim(-7, 7); a.set_xlabel('source-absorber velocity (mm/s)'); a.set_ylabel('transmission $T_0$'); a.legend(loc='lower left', handlelength=1.8)
