@@ -16,13 +16,17 @@ def row_layout(fig, keys, x0, y0, gap, letters):
     for k, l in zip(keys, letters):
         out.append((k, x, y0, l)); x += panel_size_mm(fig, k)[0] + gap
     return out
-def ev_twin(ax, ev, scale, power, axis='y', label=r'$\delta$'):   # the eV axis of a delta/W axis is delta itself
+def ev_twin(ax, ev, scale, power, axis='y', label=r'$\delta$'):   # the eV twin of a shift axis
     lo, hi = ax.get_ylim() if axis == 'y' else ax.get_xlim()
     if axis == 'y':
         a2 = ax.twinx(); a2.set_ylim(lo * scale * ev / 10 ** power, hi * scale * ev / 10 ** power); a2.set_ylabel(f'{label} ($10^{{{power}}}$ eV)'); ax.tick_params(right=False)
     else:
         a2 = ax.twiny(); a2.set_xlim(lo * scale * ev / 10 ** power, hi * scale * ev / 10 ** power); a2.set_xlabel(f'{label} ($10^{{{power}}}$ eV)'); ax.tick_params(top=False)
     return a2
+
+# no W (user 2026-12-12): shifts in ΔE/E (eV on the twin axes). The chain's delta is the shift / 0.2944 mm/s; FRAC converts it to ΔE/E.
+FRAC = load('prd_29_uncertainty_budget', 'b_values')['ev_per_delta'] / 14400.0     # = 0.2944 mm/s / c (the chain converts at E = 14.4 keV)
+K17 = FRAC * 1e-5 / 1e-17                                                          # '1e-5 of delta' columns -> 1e-17 of E
 
 # %% [markdown]
 # ### prd_20 — δ map at 1×1, 4×4, 8×8, 16×16 pixels, with the column and row profiles
@@ -91,10 +95,10 @@ F = 'prd_22_correction_sequence'; COLS = ['#9aa0a6', '#3d7bbf', '#5fa777', '#e0a
 D = load(F, 'a_delta_vs_activity'); A = D['activity']
 fig, ax = panel(100, 44)
 for i in D['show']:
-    ax.errorbar(A, 1e3 * D['delta'][i], 1e3 * D['err'][i], fmt='o', ms=1.0, lw=0, elinewidth=0.3, color=COLS[i], alpha=0.8)
-    xx = np.array([A.min(), A.max()]); ax.plot(xx, 1e3 * (D['intercept'][i] + D['slope_abs'][i] * (xx - D['a_mean'])), color=COLS[i], lw=0.8)
-    ax.text(28.15, 1e3 * (D['intercept'][i] + D['slope_abs'][i] * (28.15 - D['a_mean'])), D['stages'][i][0], color=COLS[i], fontsize=FS, va='center')
-ax.set_xlim(18.3, 28.8); ax.set_xlabel('source activity of the day (mCi)'); ax.set_ylabel(r'whole-detector $\delta/W$ ($10^{-3}$)')
+    ax.errorbar(A, 1e15 * FRAC * D['delta'][i], 1e15 * FRAC * D['err'][i], fmt='o', ms=1.0, lw=0, elinewidth=0.3, color=COLS[i], alpha=0.8)
+    xx = np.array([A.min(), A.max()]); ax.plot(xx, 1e15 * FRAC * (D['intercept'][i] + D['slope_abs'][i] * (xx - D['a_mean'])), color=COLS[i], lw=0.8)
+    ax.text(28.15, 1e15 * FRAC * (D['intercept'][i] + D['slope_abs'][i] * (28.15 - D['a_mean'])), D['stages'][i][0], color=COLS[i], fontsize=FS, va='center')
+ax.set_xlim(18.3, 28.8); ax.set_xlabel('source activity of the day (mCi)'); ax.set_ylabel(r'whole-detector $\delta/E$ ($10^{-15}$)')
 save_panel(fig, F, 'a_delta_vs_activity')
 
 # %%
@@ -111,12 +115,12 @@ save_panel(fig, F, 'b_slope')
 # %%
 D = load(F, 'c_mean'); fig, ax = panel(36, 44)
 for i in range(5):
-    m, e = 1e3 * D['mean'][i], 1e3 * D['mean_err'][i]
+    m, e = 1e15 * FRAC * D['mean'][i], 1e15 * FRAC * D['mean_err'][i]
     ax.errorbar(i, m, e, fmt='o', ms=2.2, color=COLS[i], elinewidth=0.6); ax.text(i, m - 0.006, f"{D['chi2_mean'][i]:.1f}", ha='center', va='top', fontsize=FS_SMALL, color='#5f6368')
-ax.set_xticks(range(5)); ax.set_xticklabels([s[0] for s in D['stages']]); ax.set_xlim(-0.5, 4.5); ax.set_ylim(4.5, 4.7); ax.set_yticks([4.5, 4.55, 4.6, 4.65, 4.7])
-ax.set_xlabel('stage'); ax.set_ylabel(r'mean $\delta/W$ ($10^{-3}$)')
+ax.set_xticks(range(5)); ax.set_xticklabels([s[0] for s in D['stages']]); ax.set_xlim(-0.5, 4.5); ax.set_ylim(4.42, 4.62); ax.set_yticks([4.45, 4.5, 4.55, 4.6])
+ax.set_xlabel('stage'); ax.set_ylabel(r'mean $\delta/E$ ($10^{-15}$)')
 ax.text(0.04, 0.97, r'labels: $\chi^2/\nu$' + '\nabout the mean', transform=ax.transAxes, fontsize=FS_SMALL, va='top', color='#5f6368')
-ev_twin(ax, D['ev_per_delta'], 1e-3, -11)
+ev_twin(ax, 14400.0, 1e-15, -11)
 save_panel(fig, F, 'c_mean')
 
 # %%
@@ -129,26 +133,26 @@ assemble(F, row_layout(F, ['a_delta_vs_activity', 'b_slope', 'c_mean'], 2.5, 3, 
 F = 'prd_23_daily_allan'; D = load(F, 'a_daily_delta')
 import matplotlib.dates as mdates, pandas as pd
 fig, ax = panel(133, 44); mu, s = D['mean'], D['mean_err'] * np.sqrt(D['chi2_dof'])
-ax.axhspan(1e3 * (mu - s), 1e3 * (mu + s), color=C['fit'], alpha=0.25, lw=0); ax.axhline(1e3 * mu, color=C['fit'], lw=0.6)
-ax.errorbar(pd.to_datetime(D['date']), 1e3 * D['delta'], 1e3 * D['err'], fmt='o', ms=1.2, lw=0, elinewidth=0.35, color=C['data'])
-ax.text(0.02, 0.96, rf"$\bar\delta/W$ = {1e3 * mu:.4f}$\times10^{{-3}}$, $\bar\delta$ = {mu * D['ev_per_delta'] * 1e11:.3f}$\times10^{{-11}}$ eV,  $\chi^2/\nu$ = {D['chi2_dof']:.2f} ($\nu$ = {D['nu']})",
+ax.axhspan(1e15 * FRAC * (mu - s), 1e15 * FRAC * (mu + s), color=C['fit'], alpha=0.25, lw=0); ax.axhline(1e15 * FRAC * mu, color=C['fit'], lw=0.6)
+ax.errorbar(pd.to_datetime(D['date']), 1e15 * FRAC * D['delta'], 1e15 * FRAC * D['err'], fmt='o', ms=1.2, lw=0, elinewidth=0.35, color=C['data'])
+ax.text(0.02, 0.96, rf"$\bar\delta/E$ = {1e15 * FRAC * mu:.3f}$\times10^{{-15}}$, $\bar\delta$ = {mu * D['ev_per_delta'] * 1e11:.3f}$\times10^{{-11}}$ eV,  $\chi^2/\nu$ = {D['chi2_dof']:.2f} ($\nu$ = {D['nu']})",
         transform=ax.transAxes, fontsize=FS_SMALL, va='top')
 ax.xaxis.set_major_locator(mdates.MonthLocator()); ax.xaxis.set_major_formatter(mdates.DateFormatter('%b'))
-ax.set_xlim(pd.Timestamp('2026-03-31'), pd.Timestamp('2026-09-12')); ax.set_ylim(4.565, 4.775); ax.set_ylabel(r'whole-detector $\delta/W$ ($10^{-3}$)'); ax.set_xlabel('2026')
-ev_twin(ax, D['ev_per_delta'], 1e-3, -11)
+ax.set_xlim(pd.Timestamp('2026-03-31'), pd.Timestamp('2026-09-12')); ax.set_ylim(4.483, 4.690); ax.set_ylabel(r'whole-detector $\delta/E$ ($10^{-15}$)'); ax.set_xlabel('2026')
+ev_twin(ax, 14400.0, 1e-15, -11)
 save_panel(fig, F, 'a_daily_delta')
 
 # %%
 from matplotlib.ticker import NullFormatter, FixedLocator
 D = load(F, 'b_allan'); fig, ax = panel(48, 44)
-ax.loglog(D['tau_days'], 1e5 * D['counting_noise'], '--', color=C['grey'], lw=0.7, label='counting noise')
-ax.errorbar(D['tau_days'], 1e5 * D['allan'], 1e5 * D['allan'] / np.sqrt(np.maximum(D['pairs'], 1)), fmt='o-', ms=1.8, lw=0.6, elinewidth=0.5, color=C['fit'], label='measured')
-ax.plot(D['tau_min'], 1e5 * D['allan_min'], 'o', ms=5, mfc='none', mec=C['ink'], mew=0.5)
-ax.annotate(f"{1e5 * D['allan_min']:.2f}$\\times10^{{-5}}$\nat {D['tau_min']} d", (D['tau_min'], 1e5 * D['allan_min']), xytext=(-20, -16), textcoords='offset points', fontsize=FS_SMALL, ha='center')
+ax.loglog(D['tau_days'], 1e17 * FRAC * D['counting_noise'], '--', color=C['grey'], lw=0.7, label='counting noise')
+ax.errorbar(D['tau_days'], 1e17 * FRAC * D['allan'], 1e17 * FRAC * D['allan'] / np.sqrt(np.maximum(D['pairs'], 1)), fmt='o-', ms=1.8, lw=0.6, elinewidth=0.5, color=C['fit'], label='measured')
+ax.plot(D['tau_min'], 1e17 * FRAC * D['allan_min'], 'o', ms=5, mfc='none', mec=C['ink'], mew=0.5)
+ax.annotate(f"{1e17 * FRAC * D['allan_min']:.2f}$\\times10^{{-17}}$\nat {D['tau_min']} d", (D['tau_min'], 1e17 * FRAC * D['allan_min']), xytext=(-20, -16), textcoords='offset points', fontsize=FS_SMALL, ha='center')
 ax.set_xlim(0.8, 60); ax.set_ylim(0.2, 3); ax.set_xticks([1, 10]); ax.set_xticklabels(['1', '10'])
 ax.yaxis.set_major_locator(FixedLocator([0.3, 1, 3])); ax.set_yticklabels(['0.3', '1', '3']); ax.yaxis.set_minor_formatter(NullFormatter())
-ax.set_xlabel(r'$\tau$ (days)'); ax.set_ylabel(r'Allan deviation of $\delta/W$ ($10^{-5}$)'); ax.legend(loc='upper right', handlelength=1.2)
-b2 = ax.twinx(); b2.set_yscale('log'); l2, h2 = ax.get_ylim(); b2.set_ylim(l2 * 1e-5 * D['ev_per_delta'] * 1e13, h2 * 1e-5 * D['ev_per_delta'] * 1e13)
+ax.set_xlabel(r'$\tau$ (days)'); ax.set_ylabel(r'Allan deviation of $\delta/E$ ($10^{-17}$)'); ax.legend(loc='upper right', handlelength=1.2)
+b2 = ax.twinx(); b2.set_yscale('log'); l2, h2 = ax.get_ylim(); b2.set_ylim(l2 * 1e-17 * 14400.0 * 1e13, h2 * 1e-17 * 14400.0 * 1e13)
 b2.yaxis.set_major_locator(FixedLocator([0.5, 1, 2, 4])); b2.set_yticklabels(['0.5', '1', '2', '4']); b2.yaxis.set_minor_formatter(NullFormatter())
 b2.set_ylabel(r'$\delta$ ($10^{-13}$ eV)'); ax.tick_params(which='both', right=False)
 save_panel(fig, F, 'b_allan')
@@ -194,36 +198,36 @@ F = 'prd_26_slow_piezo'; D = load(F, 'a_D_map')
 style(); fig = plt.figure(figsize=(66 * MM, 66 * MM))
 gs = fig.add_gridspec(2, 2, width_ratios=[3.4, 1.1], height_ratios=[1.1, 3.4], wspace=0.05, hspace=0.05)
 a = fig.add_subplot(gs[1, 0]); at = fig.add_subplot(gs[0, 0], sharex=a); ar = fig.add_subplot(gs[1, 1], sharey=a)
-im = a.imshow(D['image_e5'], extent=D['extent_mm'], cmap='RdBu_r', vmin=-15, vmax=15, interpolation='nearest'); edge_line(a, D); det_axes(a)
+im = a.imshow(K17 * np.asarray(D['image_e5']), extent=D['extent_mm'], cmap='RdBu_r', vmin=-15, vmax=15, interpolation='nearest'); edge_line(a, D); det_axes(a)
 x = D['x_mm']
-at.errorbar(x, D['col_e5'], D['col_err'], fmt='o', ms=1.4, elinewidth=0.5, color=C['band1']); at.axhline(0, color=C['ink'], lw=0.3); at.set_ylim(-6, 6); at.set_yticks([-4, 0, 4])
-at.tick_params(labelbottom=False); at.set_ylabel(r'$D/W$ ($10^{-5}$)'); at.text(0.98, 0.93, rf"$\chi^2/\nu$ {D['chi2_col']:.2f}", transform=at.transAxes, fontsize=FS_SMALL, ha='right', va='top')
-ar.errorbar(D['row_e5'], x, xerr=D['row_err'], fmt='o', ms=1.4, elinewidth=0.5, color=C['band1']); ar.axvline(0, color=C['ink'], lw=0.3); ar.set_xlim(-6, 6); ar.set_xticks([-4, 0, 4])
-ar.tick_params(labelleft=False); ar.set_xlabel(r'$D/W$ ($10^{-5}$)'); ar.text(0.97, 0.5, rf"$\chi^2/\nu$" + f"\n{D['chi2_row']:.2f}", transform=ar.transAxes, fontsize=FS_SMALL, ha='right', va='center')
+at.errorbar(x, K17 * np.asarray(D['col_e5']), K17 * np.asarray(D['col_err']), fmt='o', ms=1.4, elinewidth=0.5, color=C['band1']); at.axhline(0, color=C['ink'], lw=0.3); at.set_ylim(-6, 6); at.set_yticks([-4, 0, 4])
+at.tick_params(labelbottom=False); at.set_ylabel(r'$D/E$ ($10^{-17}$)'); at.text(0.98, 0.93, rf"$\chi^2/\nu$ {D['chi2_col']:.2f}", transform=at.transAxes, fontsize=FS_SMALL, ha='right', va='top')
+ar.errorbar(K17 * np.asarray(D['row_e5']), x, xerr=K17 * np.asarray(D['row_err']), fmt='o', ms=1.4, elinewidth=0.5, color=C['band1']); ar.axvline(0, color=C['ink'], lw=0.3); ar.set_xlim(-6, 6); ar.set_xticks([-4, 0, 4])
+ar.tick_params(labelleft=False); ar.set_xlabel(r'$D/E$ ($10^{-17}$)'); ar.text(0.97, 0.5, rf"$\chi^2/\nu$" + f"\n{D['chi2_row']:.2f}", transform=ar.transAxes, fontsize=FS_SMALL, ha='right', va='center')
 ax_c = fig.add_subplot(gs[0, 1]); ax_c.axis('off')
 cax = ax_c.inset_axes([0.05, 0.5, 0.9, 0.14]); cb = fig.colorbar(im, cax=cax, orientation='horizontal', ticks=[-15, 0, 15]); cb.outline.set_linewidth(0.4)
-cax.tick_params(length=1.5, labelsize=FS_SMALL); cax.set_title(r'$D/W$ ($10^{-5}$)', fontsize=FS_SMALL, pad=2)
+cax.tick_params(length=1.5, labelsize=FS_SMALL); cax.set_title(r'$D/E$ ($10^{-17}$)', fontsize=FS_SMALL, pad=2)
 a.text(0.02, 0.02, rf"blocks $\chi^2/\nu$ {D['chi2_blocks']:.2f}", transform=a.transAxes, fontsize=FS_SMALL, va='bottom', bbox=dict(fc='white', ec='none', pad=0.6, alpha=0.8))
 save_panel(fig, F, 'a_D_map')
 
 # %%
 D = load(F, 'b_daily_D'); fig, ax = panel(132, 26); dt = pd.to_datetime(D['date'])
-ax.axhspan(1e5 * (D['D_mean'] - D['D_mean_err']), 1e5 * (D['D_mean'] + D['D_mean_err']), color=C['fit'], alpha=0.3, lw=0); ax.axhline(1e5 * D['D_mean'], color=C['fit'], lw=0.6)
-ax.errorbar(dt, 1e5 * D['D'], 1e5 * D['D_err'], fmt='o', ms=1.0, lw=0, elinewidth=0.3, color=C['data']); ax.axhline(0, color=C['ink'], lw=0.3)
-ax.text(0.01, 0.97, rf"$\bar D/W$ = {1e5 * D['D_mean']:+.2f}$\pm${1e5 * D['D_mean_err']:.2f}$\times10^{{-5}}$, $\bar D$ = ({D['D_eV'] * 1e13:+.2f}$\pm${D['D_err_eV'] * 1e13:.2f})$\times10^{{-13}}$ eV,  $\chi^2/\nu$ {D['chi2_dof']:.2f}",
+ax.axhspan(1e17 * FRAC * (D['D_mean'] - D['D_mean_err']), 1e17 * FRAC * (D['D_mean'] + D['D_mean_err']), color=C['fit'], alpha=0.3, lw=0); ax.axhline(1e17 * FRAC * D['D_mean'], color=C['fit'], lw=0.6)
+ax.errorbar(dt, 1e17 * FRAC * D['D'], 1e17 * FRAC * D['D_err'], fmt='o', ms=1.0, lw=0, elinewidth=0.3, color=C['data']); ax.axhline(0, color=C['ink'], lw=0.3)
+ax.text(0.01, 0.97, rf"$\bar D/E$ = ({1e17 * FRAC * D['D_mean']:+.2f}$\pm${1e17 * FRAC * D['D_mean_err']:.2f})$\times10^{{-17}}$, $\bar D$ = ({D['D_eV'] * 1e13:+.2f}$\pm${D['D_err_eV'] * 1e13:.2f})$\times10^{{-13}}$ eV,  $\chi^2/\nu$ {D['chi2_dof']:.2f}",
         transform=ax.transAxes, fontsize=FS_SMALL, va='top', bbox=dict(fc='white', ec='none', pad=0.6, alpha=0.8))
-ax.xaxis.set_major_locator(mdates.MonthLocator()); ax.xaxis.set_major_formatter(mdates.DateFormatter('%b')); ax.set_ylim(-15, 19); ax.set_ylabel(r'daily $D/W$ ($10^{-5}$)'); ax.set_xlabel('2026')
+ax.xaxis.set_major_locator(mdates.MonthLocator()); ax.xaxis.set_major_formatter(mdates.DateFormatter('%b')); ax.set_ylim(-15, 19); ax.set_ylabel(r'daily $D/E$ ($10^{-17}$)'); ax.set_xlabel('2026')
 save_panel(fig, F, 'b_daily_D')
 
 # %%
 D = load(F, 'c_allan'); fig, ax = panel(46, 26)
-ax.loglog(D['tau_days'], 1e5 * D['counting_noise'], '--', color=C['grey'], lw=0.7, label='counting')
-ax.errorbar(D['tau_days'], 1e5 * D['allan'], 1e5 * D['allan'] / np.sqrt(np.maximum(D['pairs'], 1)), fmt='o-', ms=1.6, lw=0.6, elinewidth=0.5, color=C['fit'], label='$D/W$')
-ax.plot(D['tau_min'], 1e5 * D['allan_min'], 'o', ms=4, mfc='none', mec=C['ink'], mew=0.5)
-ax.text(0.04, 0.05, f"min {1e5 * D['allan_min']:.2f} at {D['tau_min']} d", transform=ax.transAxes, fontsize=FS_SMALL)
+ax.loglog(D['tau_days'], 1e17 * FRAC * D['counting_noise'], '--', color=C['grey'], lw=0.7, label='counting')
+ax.errorbar(D['tau_days'], 1e17 * FRAC * D['allan'], 1e17 * FRAC * D['allan'] / np.sqrt(np.maximum(D['pairs'], 1)), fmt='o-', ms=1.6, lw=0.6, elinewidth=0.5, color=C['fit'], label='$D/E$')
+ax.plot(D['tau_min'], 1e17 * FRAC * D['allan_min'], 'o', ms=4, mfc='none', mec=C['ink'], mew=0.5)
+ax.text(0.04, 0.05, f"min {1e17 * FRAC * D['allan_min']:.2f} at {D['tau_min']} d", transform=ax.transAxes, fontsize=FS_SMALL)
 ax.set_xlim(0.8, 60); ax.set_ylim(0.3, 8); ax.set_xticks([1, 10]); ax.set_xticklabels(['1', '10'])
 ax.yaxis.set_major_locator(FixedLocator([0.5, 1, 2, 5])); ax.set_yticklabels(['0.5', '1', '2', '5']); ax.yaxis.set_minor_formatter(NullFormatter())
-ax.set_xlabel(r'$\tau$ (days)'); ax.set_ylabel(r'Allan dev. ($10^{-5}$)'); ax.legend(loc='upper right', handlelength=1.0)
+ax.set_xlabel(r'$\tau$ (days)'); ax.set_ylabel(r'Allan dev. ($10^{-17}$)'); ax.legend(loc='upper right', handlelength=1.0)
 save_panel(fig, F, 'c_allan')
 
 # %%
@@ -303,24 +307,24 @@ COLS = ['#d1495b', '#3d7bbf']
 fig, ax = panel(86, 50)
 for q, col in zip(Q, COLS):
     k_ = D['n_blocks'][q] >= 8
-    ax.plot(D['block_mm'][k_], D['err'][q][k_], 'o-', color=col, ms=2, lw=0.7, label=QL[q])
-    ax.axhline(D['stat'][q], color=col, lw=0.5, ls=':')
+    ax.plot(D['block_mm'][k_], K17 * np.asarray(D['err'][q])[k_], 'o-', color=col, ms=2, lw=0.7, label=QL[q])
+    ax.axhline(K17 * D['stat'][q], color=col, lw=0.5, ls=':')
 ax.axvline(D['psf_mm'], color=C['ink'], lw=0.5, ls='--'); ax.text(D['psf_mm'] - 0.15, 0.04, f"point-spread\ndisc {D['psf_mm']:.1f} mm", fontsize=FS_SMALL, va='bottom', ha='right')
-ax.set_xlim(0, 10); ax.set_ylim(0, 2.2); ax.set_xlabel('block size (mm)'); ax.set_ylabel(r'bootstrap error ($10^{-5}$ of $W$)')
+ax.set_xlim(0, 10); ax.set_ylim(0, 2.2); ax.set_xlabel('block size (mm)'); ax.set_ylabel(r'bootstrap error, $\Delta E/E$ ($10^{-17}$)')
 ax.legend(loc='upper left', handlelength=1.2); ax.text(9.8, 0.42, 'dotted: counting only', fontsize=FS_SMALL, ha='right', color='#5f6368')
-ev_twin(ax, D['ev_per_delta'], 1e-5, -13, axis='y', label='error')
+ev_twin(ax, 14400.0, 1e-17, -13, axis='y', label='error')
 save_panel(fig, F, 'a_block_scan')
 
 # %%
-D = load(F, 'b_values'); KQ = [list(D['quantities']).index(q) for q in Q]; D = {**D, **{k: np.asarray(D[k])[KQ] for k in ('value', 'stat', 'total')}}; D['value'] = D['value'] * np.array([QS[q] for q in Q])
+D = load(F, 'b_values'); KQ = [list(D['quantities']).index(q) for q in Q]; D = {**D, **{k: np.asarray(D[k])[KQ] for k in ('value', 'stat', 'total')}}; D['value'] = D['value'] * np.array([QS[q] for q in Q]) * K17; D['stat'] = D['stat'] * K17; D['total'] = D['total'] * K17
 fig, ax = panel(86, 50); yy = np.arange(len(Q))
 ax.errorbar(D['value'], yy + 0.12, xerr=D['total'], fmt='s', ms=2.2, color=C['fit'], elinewidth=0.7, capsize=1.5, label=f"counting + structure ({D['psf_mm']:.1f} mm blocks)")
 ax.errorbar(D['value'], yy - 0.12, xerr=D['stat'], fmt='o', ms=2.2, color=C['band1'], elinewidth=0.7, capsize=1.5, label='counting only')
 for k_ in range(len(Q)):
     ax.text(-5.8, k_ - 0.33, f"{QL[Q[k_]]}: {D['value'][k_]:+.2f}$\\pm${D['total'][k_]:.2f}", fontsize=FS_SMALL, va='center', ha='left', color='#5f6368')
 ax.axvline(0, color=C['ink'], lw=0.3); ax.set_yticks(yy); ax.set_yticklabels([]); ax.set_xlim(-6, 6); ax.set_ylim(1.6, -0.9); ax.tick_params(left=False, right=False)
-ax.set_xlabel(r'difference ($10^{-5}$ of $W$)'); ax.legend(loc='upper right', handlelength=1.0)
-ev_twin(ax, D['ev_per_delta'], 1e-5, -13, axis='x', label='difference')
+ax.set_xlabel(r'difference, $\Delta E/E$ ($10^{-17}$)'); ax.legend(loc='upper right', handlelength=1.0)
+ev_twin(ax, 14400.0, 1e-17, -13, axis='x', label='difference')
 save_panel(fig, F, 'b_values')
 
 # %%

@@ -22,6 +22,8 @@ Kit: `scripts/figkit.py` (read it). Template: `scripts/export_prl.py` + `scripts
    toward the absorber, i.e. plot MINUS the chain's velocity (its +V is the receding exposure); fw / bw by that convention
    (fw = toward = the chain's `bw`), so absolute fw - bw quantities flip sign; the result is Au − bare = +D_g (flip the sign of
    any bare − Au value). δ, δ̄, D and maps of δ are unchanged. The sign is fixed by the slow piezo (numbers.md §2).
+   **No W (user 2026-12-12):** shifts are plotted as ΔE/E (the main unit) with eV on twin axes, never in units of the
+   line width: the chain's `delta` is the shift / 0.2944 mm/s, so ΔE/E = delta × ev_per_delta / 14400 eV (prd_c.py: FRAC).
 3. **Assembly** cell per figure: `assemble(fig, [(panel, x_mm, y_mm, 'a'), ...], COL2_MM or COL1_MM)` — top-left corners, y downward;
    pngs are placed at native size, letters 8 pt bold. Output `illustrator/<fig>.ai` (+ .pdf, _preview.png).
    **Drawn sketches are not pngs**: write `draw_<name>(ax)` into `scripts/sketches_<group>.py` (data-unit drawing, 6/5 pt text) and pass
