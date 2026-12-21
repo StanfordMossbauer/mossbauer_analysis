@@ -1,5 +1,5 @@
 # %% [markdown]
-# ## PRD Fig. 30 — temperature stability over the run (daily means, operating minutes)
+# ## PRD Fig. 30 — the sample RTDs over the run: absolute T and Delta T across the sample (daily means, operating minutes)
 
 # %%
 import pandas as pd
@@ -27,15 +27,20 @@ def time_strip(D, y, lo, hi, col, name, ylabel, w=160, h=17, bottom=False, sym=F
         sel = np.isfinite(lo) & np.isfinite(hi); yl = np.nanpercentile(np.abs(np.r_[lo[sel], hi[sel]]), 99.5) * 1.25; ax.set_ylim(-yl, yl)
     return fig_, ax
 FIG = 'prd_30_temperature_stability'
-for key in ('a_chamber', 'b_room', 'c_camera', 'd_sample'):
-    D = load(FIG, key); col = {'a': C['hopg'], 'b': C['grey'], 'c': C['det'], 'd': C['source']}[key[0]]
+for key in ('a_abs', 'b_diff'):
+    D = load(FIG, key); col = {'a': C['source'], 'b': C['det']}[key[0]]
     fig_, ax = time_strip(D, D['mean_mK'], D['mean_mK'] - D['sd_mK'], D['mean_mK'] + D['sd_mK'], col,
-                          f"{D['name']}   (day-to-day rms {D['day_to_day_rms_mK']:.3g} mK)", r'$\Delta T$ (mK)', bottom=key == 'd_sample', sym=True)
+                          f"{D['name']}   (day-to-day rms {D['day_to_day_rms_mK']:.2g} mK)", r'change (mK)', w=152, h=24,
+                          bottom=key == 'b_diff', sym=True)
     for t in D['main']: ax.axvline(pd.Timestamp(t), color=C['grey'], lw=0.4, ls=(0, (2, 2)))
+    if key == 'b_diff':                       # what Delta T does to the line: second-order Doppler, 2.44e-15 of E per K
+        a2 = ax.twinx(); y0, y1 = ax.get_ylim(); k = 1e-3 * D['sod_per_K'] / 1e-19
+        a2.set_ylim(y0 * k, y1 * k); a2.set_ylabel(r'$\Delta E/E$ ($10^{-19}$)'); a2.tick_params(labelsize=FS_SMALL)
+        ax.tick_params(right=False)
     save_panel(fig_, FIG, key)
 
 # %%
-assemble(FIG, stacked(FIG, ('a_chamber', 'b_room', 'c_camera', 'd_sample')), COL2_MM)
+assemble(FIG, stacked(FIG, ('a_abs', 'b_diff')), COL2_MM)
 
 # %% [markdown]
 # ## PRD Fig. 31 — heating of the sample by the piezo drive

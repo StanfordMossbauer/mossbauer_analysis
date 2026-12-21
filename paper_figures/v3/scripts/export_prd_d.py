@@ -1,4 +1,4 @@
-"""Export the plotted data of PRD Figs. 30, 31, 40 (temperature / drive heating / environment) to figure_data/.
+"""Export the plotted data of PRD Figs. 30, 31, 40 (sample RTDs / drive heating / environment) to figure_data/.
 Figs. 32 (RTD bridges) and 33 (technical scheme) are drawn vectors (sketches_prd_d.py); only their facts are dumped.
 Computation copied from prd_30_temperature_stability.py, prd_31_drive_heating.py, prd_40_environment.py.
 Input: processed_data/slow_control_minutes_20260401_20260915.pkl (minute means of science_run1; TIME = local + 7 h)."""
@@ -11,21 +11,31 @@ K_PER_V = 4 / (0.00385 * 2.0)                    # RTD quarter bridge, 1.925 mV/
 MAIN = ('2026-04-03', '2026-09-08 23:59'); GAP = ('2026-04-24', '2026-04-28 23:59')
 RAW = pd.read_pickle(f'{PD}/slow_control_minutes_20260401_20260915.pkl')
 
-# ======================= prd_30: daily means, operating minutes, local days =======================
+# ======================= prd_30: the two RTD channels on the sample, daily means, operating minutes, local days ==========
+# User 2026-12-21: of the environmental monitors keep only the sample RTDs, absolute T and Delta T. Both channels converted
+# with the bridge formula 519.5 K/V, as complete_analysis_v3/tools/temperature_study.py. The differential channel's level
+# (+11.65 mK) is the mismatch of the two RTDs, not a gradient; only its changes are read.
+# Second-order Doppler: Delta E / E = -3 k_B Delta T / (2 M c^2) for Fe-57, 2.43e-15 per K = 3.51e-11 eV per K.
+SOD_PER_K = 3 * 8.617333e-5 / (2 * 56.935399 * 931.49410e6)
 d = RAW.copy(); d['local'] = d.minute - pd.Timedelta(hours=7); d = d.set_index('local').asfreq('1min')
-d['sample_mK'] = d.rtd_abs_demod * K_PER_V * 1e3
+d['abs_mK'] = d.rtd_abs_demod * K_PER_V * 1e3; d['diff_mK'] = d.rtd_diff_demod * K_PER_V * 1e3
 d['scan'] = ((d.vpp_min < 1.79) | (d.vpp_max > 1.81) | (d.sp_abs_min < 1e-9)).fillna(True)
 op = d[~d.scan]
 dm, ds, dn = op.resample('1D').mean(numeric_only=True), op.resample('1D').std(numeric_only=True), op.resample('1D').size()
 ok = dn > 600; dm, ds = dm[ok], ds[ok]
-for key, col, scale, name in (('a_chamber', 'T', 1.0, 'chamber $T$'), ('b_room', 'T_room', 1.0, 'room $T$'),
-                              ('c_camera', 'T_cam', 1.0, r'camera $T_\mathrm{cam}$'), ('d_sample', 'sample_mK', 1e-3, 'sample (RTD)')):
-    m, s = dm[col] * scale, ds[col] * scale; sel = (m.index >= MAIN[0]) & (m.index <= MAIN[1]); ref = float(m[sel].mean())
-    y, e = (m - ref) * 1e3, s * 1e3
-    dump('prd_30_temperature_stability', key, day=m.index.values, mean_mK=y.values, sd_mK=e.values, period_mean_C=ref, name=name,
-         main=MAIN, gap=GAP, day_to_day_rms_mK=float(y[sel].std()), median_daily_sd_mK=float(e[sel].median()),
-         note='daily mean minus the Apr 3 - Sep 8 mean (line) +/- daily sd of the minute means (band); operating minutes only '
-              '(Vpp 1.8 V, slow-piezo current on); local days; sample = absolute RTD channel x 519.5 K/V')
+used = (dm.index >= MAIN[0]) & (dm.index <= MAIN[1]) & ~((dm.index >= GAP[0]) & (dm.index <= GAP[1]))
+for key, col, name in (('a_abs', 'abs_mK', 'sample $T$, absolute RTD'), ('b_diff', 'diff_mK', r'$\Delta T$ across the sample, differential RTD')):
+    m, s = dm[col], ds[col]; ref = float(m[used].mean()); y = m - ref
+    dump('prd_30_temperature_stability', key, day=m.index.values, mean_mK=y.values, sd_mK=s.values, period_mean_mK=ref, name=name,
+         main=MAIN, gap=GAP, day_to_day_rms_mK=float(y[used].std()), range_mK=float(y[used].max() - y[used].min()),
+         median_daily_sd_mK=float(s[used].median()), sod_per_K=SOD_PER_K, n_days=int(used.sum()),
+         note='daily mean minus the mean of the days used (line) +/- daily sd of the minute means (band); operating minutes only '
+              '(Vpp 1.8 V, slow-piezo current on); local days; RTD bridge channel x 519.5 K/V')
+k_ch = np.polyfit(dm['T'][used], dm['abs_mK'][used], 1)[0]
+k_cm = np.polyfit(dm['abs_mK'][used], dm['diff_mK'][used], 1)[0]
+dump('prd_30_temperature_stability', 'facts', sample_per_chamber_K_per_K=float(k_ch / 1e3), diff_per_abs=float(k_cm),
+     diff_abs_corr=float(np.corrcoef(dm['abs_mK'][used], dm['diff_mK'][used])[0, 1]), chamber_rms_mK=float(1e3 * dm['T'][used].std()),
+     note='daily means of the days used: sample RTD against the chamber sensor, differential against absolute RTD')
 
 # ======================= prd_31: drive heating =======================
 def low_pass(x, tau_min):
