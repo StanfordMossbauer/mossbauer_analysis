@@ -39,7 +39,8 @@ save_panel(fig, F2, 'a_pixel_spectrum')
 
 Path(PANELS / F2).mkdir(parents=True, exist_ok=True)
 for k in ('b_au_camera', 'c_fe_camera'):
-    shutil.copy(PANELS / 'prl_fig2' / f'{k}.png', PANELS / F2 / f'{k}.png')
+    for ext in ('png', 'pdf'):                  # the pdf is what the assembled pdf / ai carries (vector labels)
+        shutil.copy(PANELS / 'prl_fig2' / f'{k}.{ext}', PANELS / F2 / f'{k}.{ext}')
 (WB, HB), HC, HA = panel_size_mm(F2, 'b_au_camera'), panel_size_mm(F2, 'c_fe_camera')[1], panel_size_mm(F2, 'a_pixel_spectrum')[1]
 YB = 3 + HA + 4.0
 assemble(F2, [('a_pixel_spectrum', 3, 3, 'a'), ('b_au_camera', 3, YB, 'b'), ('c_fe_camera', 3 + WB + 2.0, YB + HB - HC, 'c')], COL1_MM, png_dpi=300)

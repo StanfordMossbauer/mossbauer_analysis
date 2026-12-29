@@ -50,9 +50,22 @@ def map_frame(ax, B):
     ax.plot([x0 - E_ * u_[0], x1 + E_ * u_[0]], [y0 - E_ * u_[1], y1 + E_ * u_[1]], color=C['ink'], lw=1.0, ls=(0, (4, 2)), zorder=3, clip_on=False)
     ax.set_xlim(-15, 15); ax.set_ylim(15, -15); ax.set_aspect('equal')
     ax.set_xticks([-10, 0, 10]); ax.set_yticks([-10, 0, 10])   # +/-15 collide in the corner at 7 pt
-    ax.set_xlabel('x (mm)'); ax.set_ylabel('y (mm)')
+    ax.set_xlabel('x (mm)', labelpad=plt.rcParams['axes.labelpad'] + 1); ax.set_ylabel('y (mm)')
+    xlabel_on_its_space(ax)
     ax.text(0.02, 1.015, 'bare', transform=ax.transAxes, fontsize=FS_PRL, va='bottom')
     ax.text(0.98, 1.015, 'Au side', transform=ax.transAxes, fontsize=FS_PRL, va='bottom', ha='right', color=C['au_text'])
+
+
+def xlabel_on_its_space(ax):
+    """the x label with the space between 'x' and '(' on the axis centre, 1 pt lower than default: centred on its box it
+    starts where the gold-edge dashes meet the bottom spine and reads as their label (letter 2026-12-15, was a raster patch)."""
+    fig = ax.figure; dpi0 = fig.dpi; fig.set_dpi(300); r = fig.canvas.get_renderer(); lab = ax.xaxis.label; ax.apply_aspect()
+    probes = [fig.text(0, 0, s, fontproperties=lab.get_fontproperties()) for s in ('x', 'x (', '(')]
+    w_x, w_xp, w_p = (t.get_window_extent(r).width for t in probes)
+    for t in probes:
+        t.remove()
+    lab.set_ha('left'); lab.set_x(0.5 - (w_x + (w_xp - w_x - w_p) / 2) / ax.get_window_extent(r).width)
+    fig.set_dpi(dpi0)
 
 
 def marginal_panel(name, B, FRA):

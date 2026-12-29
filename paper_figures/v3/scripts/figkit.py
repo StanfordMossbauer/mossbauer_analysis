@@ -4,12 +4,17 @@ Three steps, kept apart:
   1. export scripts (scripts/export_<fig>.py) read the chain products and `dump()` ONLY the plotted data to
      figure_data/<fig>/<panel>.pkl (a dict of arrays / numbers / strings);
   2. the notebook make_figures.ipynb: one cell per panel, `load()` the pkl, plot one panel at its printed size with the
-     panel style (font 6 pt, ticks and legend 5 pt) and `save_panel()` -> panels/<fig>/<panel>.png, 300 dpi;
+     panel style (font 6 pt, ticks and legend 5 pt) and `save_panel()` -> panels/<fig>/<panel>.png, 300 dpi, and the same
+     panel as panels/<fig>/<panel>.pdf: text and lines as vectors, images (imshow maps) resampled at 300 dpi;
   3. `assemble()` places the panels of a figure at native size (1 png pixel = 1/300 inch, so fonts stay 6 pt), adds the
      panel letters (8 pt bold) and writes illustrator/<fig>.ai (PDF-compatible, opens in Illustrator) + .pdf + a preview png.
+     The .pdf / .ai carry the panel pdfs, so labels stay vectors (user 2026-12-29: raster labels looked pixelated); this
+     needs pypdf (pip install --user pypdf), without it the panels go in as the 300 dpi pngs, as before. The previews and
+     png_dpi pngs are always the raster assembly.
      Drawn sketches are not pngs: they are passed as `vector={key: draw(ax)}` and drawn as vectors in the assembled file.
 """
 from pathlib import Path
+from io import BytesIO
 import pickle
 import numpy as np
 import matplotlib as mpl
@@ -73,9 +78,25 @@ def panel(w_mm, h_mm, sizes=None, **kw):
     return fig, ax
 
 
+PDF_META = {'CreationDate': None}     # no date in the pdfs, so an unchanged figure rewrites byte-identical files
+
+
+def _pin_insets(fig):
+    """fix every locator-placed axes (inset_axes: the colour bars) where the draw puts it. Otherwise a pdf saved with
+    bbox_inches='tight' draws the rasterised part of a colour bar (matplotlib rasterises >= 50 colours) small and off at the
+    panel's lower left, the bar itself left empty. The png comes out identical either way."""
+    fig.canvas.draw()
+    for ax in fig.axes:
+        if ax.get_axes_locator() is not None:
+            pos = ax.get_position(original=False).frozen(); ax.set_axes_locator(None); ax.set_position(pos)
+
+
 def save_panel(fig, figname, key, facecolor='white'):
     p = PANELS / figname; p.mkdir(parents=True, exist_ok=True)
-    fig.savefig(p / f'{key}.png', dpi=DPI, bbox_inches='tight', pad_inches=0.01, facecolor=facecolor, bbox_extra_artists=list(fig.axes))   # inset colour bars included
+    _pin_insets(fig)
+    kw = dict(dpi=DPI, bbox_inches='tight', pad_inches=0.01, facecolor=facecolor, bbox_extra_artists=list(fig.axes))   # inset colour bars included
+    fig.savefig(p / f'{key}.png', **kw)
+    fig.savefig(p / f'{key}.pdf', metadata=PDF_META, **kw)    # what assemble() places: vectors, images resampled at DPI
     plt.close(fig)
     w, h = Image.open(p / f'{key}.png').size
     print(f'{figname}/{key}.png  {w / DPI / MM:.1f} x {h / DPI / MM:.1f} mm')
@@ -111,7 +132,9 @@ def assemble(figname, layout, width_mm, height_mm=None, vector=None, letter_dx=-
     """layout: list of (key, x_mm, y_mm, letter) -- top-left corner of each panel, y measured downward.
     A png panel is placed at its native size; a vector panel is given as key -> (draw(ax), w_mm, h_mm).
     Letters (8 pt bold) at the top-left corner of the panel, shifted by (letter_dx, letter_dy) mm (up = positive dy).
-    png_dpi: also write the whole figure as illustrator/<fig>.png at that resolution (the preview stays at 200 dpi)."""
+    png_dpi: also write the whole figure as illustrator/<fig>.png at that resolution (the preview stays at 200 dpi).
+    In the .pdf / .ai the png panels are replaced by their vector pdfs (same top-left corner), stacked above the drawn
+    sketches and below the letters."""
     vector = vector or {}
     boxes = []
     for key, x, y, letter in layout:
@@ -121,6 +144,7 @@ def assemble(figname, layout, width_mm, height_mm=None, vector=None, letter_dx=-
         height_mm = max(y + h for _, _, y, _, h, _ in boxes) + 1.0
     style()
     fig = plt.figure(figsize=(width_mm * MM, height_mm * MM))
+    rasters, letters = [], []
     for key, x, y, w, h, letter in boxes:
         rect = [x / width_mm, 1 - (y + h) / height_mm, w / width_mm, h / height_mm]
         ax = fig.add_axes(rect)
@@ -128,16 +152,50 @@ def assemble(figname, layout, width_mm, height_mm=None, vector=None, letter_dx=-
             vector[key][0](ax)
         else:
             ax.imshow(np.asarray(Image.open(PANELS / figname / f'{key}.png').convert('RGB')), interpolation='none', aspect='auto')
-            ax.axis('off')
+            ax.axis('off'); rasters.append((key, x, y, ax))
         if letter:
-            fig.text((x + letter_dx) / width_mm, 1 - (y - letter_dy) / height_mm, letter, fontsize=FS_LETTER, fontweight='bold',
-                     ha='left', va='bottom', color=C['ink'])
+            letters.append(fig.text((x + letter_dx) / width_mm, 1 - (y - letter_dy) / height_mm, letter, fontsize=FS_LETTER,
+                                    fontweight='bold', ha='left', va='bottom', color=C['ink']))
     ILLU.mkdir(exist_ok=True)
     out = ILLU / figname
-    fig.savefig(str(out) + '.pdf', dpi=DPI)
-    (ILLU / f'{figname}.ai').write_bytes((ILLU / f'{figname}.pdf').read_bytes())     # PDF-compatible .ai: Illustrator opens it as a document
     fig.savefig(str(out) + '_preview.png', dpi=200)
     if png_dpi:
         fig.savefig(str(out) + '.png', dpi=png_dpi)
+    _write_pdf(fig, figname, rasters, letters, Path(str(out) + '.pdf'))
+    (ILLU / f'{figname}.ai').write_bytes((ILLU / f'{figname}.pdf').read_bytes())     # PDF-compatible .ai: Illustrator opens it as a document
     plt.close(fig)
     print(f'assembled {figname}: {width_mm:.0f} x {height_mm:.0f} mm -> {out}.ai')
+
+
+def _write_pdf(fig, figname, rasters, letters, out):
+    """the assembled pdf with every png panel replaced by panels/<fig>/<key>.pdf: the figure without the pngs and letters
+    (white page, drawn sketches), then the panel pdfs at their top-left corners, then the letters on a transparent page."""
+    try:
+        from pypdf import PdfReader, PdfWriter, Transformation
+    except ImportError:
+        PdfReader = None
+    pdfs = {key: PANELS / figname / f'{key}.pdf' for key, *_ in rasters}
+    if PdfReader is None or not all(p.exists() for p in pdfs.values()):
+        print(f'assemble {figname}: ' + ('no pypdf' if PdfReader is None else 'a panel pdf is missing (rerun its panel cell)')
+              + ', the panels go into the pdf as 300 dpi pngs')
+        fig.savefig(out, dpi=DPI, metadata=PDF_META)
+        return
+    for *_, ax in rasters:
+        ax.set_visible(False)
+    for t in letters:
+        t.set_visible(False)
+    base = BytesIO(); fig.savefig(base, format='pdf', dpi=DPI, metadata=PDF_META)
+    for ax in fig.axes:
+        ax.set_visible(False)
+    for t in letters:
+        t.set_visible(True)
+    top = BytesIO(); fig.savefig(top, format='pdf', dpi=DPI, metadata=PDF_META, transparent=True)
+    w = PdfWriter(clone_from=base); page = w.pages[0]; H = float(page.mediabox.top)
+    for key, x, y, _ in rasters:
+        p = PdfReader(pdfs[key]).pages[0]; mb = p.mediabox
+        tx, ty = x * MM * 72 - float(mb.left), H - y * MM * 72 - float(mb.height) - float(mb.bottom)   # mm from the top-left -> pt from the bottom-left
+        page.merge_transformed_page(p, Transformation().translate(tx, ty))
+    page.merge_page(PdfReader(top).pages[0])
+    w.compress_identical_objects()
+    with open(out, 'wb') as f:
+        w.write(f)

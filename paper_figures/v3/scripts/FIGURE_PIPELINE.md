@@ -10,7 +10,7 @@ Kit: `scripts/figkit.py` (read it). Template: `scripts/export_prl.py` + `scripts
    `np, plt, load, panel, save_panel, assemble, cbar, style, C, FS, FS_SMALL, MM, COL1_MM, COL2_MM, sketches`.
    One cell = one panel: `D = load(fig, panel)`; `fig_, ax = panel(w_mm, h_mm)` (or `style(); plt.figure(figsize=(w*MM, h*MM))` with
    a gridspec when a plot has an attached residual / marginal sub-axis — still ONE plot); draw; `save_panel(fig_, fig, panel)`
-   -> `panels/<fig>/<panel>.png`, 300 dpi. Fonts: 6 pt labels/text (`FS`), 5 pt ticks and legend (`FS_SMALL`) — the style sets
+   -> `panels/<fig>/<panel>.png`, 300 dpi, and `<panel>.pdf` (vectors; images such as imshow maps resampled at 300 dpi). Fonts: 6 pt labels/text (`FS`), 5 pt ticks and legend (`FS_SMALL`) — the style sets
    this; do not override with larger sizes; no titles beyond a short panel title if needed; no panel letters in the png.
    Size each panel at its PRINTED size (double column 178 mm, single column 86 mm).
    **PRL letter figures (user 2026-12-10): 8.6 cm wide, every font 6-8 pt** -- panel letters 8 pt bold, axes (labels and
@@ -26,6 +26,9 @@ Kit: `scripts/figkit.py` (read it). Template: `scripts/export_prl.py` + `scripts
    line width: the chain's `delta` is the shift / 0.2944 mm/s, so ΔE/E = delta × ev_per_delta / 14400 eV (prd_c.py: FRAC).
 3. **Assembly** cell per figure: `assemble(fig, [(panel, x_mm, y_mm, 'a'), ...], COL2_MM or COL1_MM)` — top-left corners, y downward;
    pngs are placed at native size, letters 8 pt bold. Output `illustrator/<fig>.ai` (+ .pdf, _preview.png).
+   **Labels are vectors in the .pdf / .ai (user 2026-12-29: raster labels looked pixelated):** the .pdf carries each panel's
+   pdf at the png's place (needs pypdf: `pip install --user pypdf`; without it the 300 dpi pngs go in, as before); previews
+   and `png_dpi` pngs stay raster. The pdfs carry no date, so an unchanged figure rewrites byte-identical files.
    **Drawn sketches are not pngs**: write `draw_<name>(ax)` into `scripts/sketches_<group>.py` (data-unit drawing, 6/5 pt text) and pass
    `vector={panel: (draw_fn, w_mm, h_mm)}`; in the cell, import it (`import sketches_<group> as SK`).
 4. Check: run `python scripts/build_notebook.py --execute` (builds `make_figures.ipynb` from ALL cell files and runs it) or, faster
