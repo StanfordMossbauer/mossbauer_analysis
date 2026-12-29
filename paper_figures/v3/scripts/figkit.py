@@ -133,6 +133,8 @@ def assemble(figname, layout, width_mm, height_mm=None, vector=None, letter_dx=-
     A png panel is placed at its native size; a vector panel is given as key -> (draw(ax), w_mm, h_mm).
     Letters (8 pt bold) at the top-left corner of the panel, shifted by (letter_dx, letter_dy) mm (up = positive dy).
     png_dpi: also write the whole figure as illustrator/<fig>.png at that resolution (the preview stays at 200 dpi).
+    At png_dpi = DPI (300) that png is pixel-exact (_raster_exact): the panel pngs go in unresampled at whole-pixel
+    offsets, so every label and map is rendered once at 300 dpi -- the letter's figure files (user 2026-12-29).
     In the .pdf / .ai the png panels are replaced by their vector pdfs (same top-left corner), stacked above the drawn
     sketches and below the letters."""
     vector = vector or {}
@@ -159,12 +161,36 @@ def assemble(figname, layout, width_mm, height_mm=None, vector=None, letter_dx=-
     ILLU.mkdir(exist_ok=True)
     out = ILLU / figname
     fig.savefig(str(out) + '_preview.png', dpi=200)
-    if png_dpi:
-        fig.savefig(str(out) + '.png', dpi=png_dpi)
+    if png_dpi == DPI:
+        _raster_exact(figname, boxes, vector, width_mm, height_mm, letter_dx, letter_dy, Path(str(out) + '.png'))
+    elif png_dpi:
+        fig.savefig(str(out) + '.png', dpi=png_dpi)       # panels resampled to png_dpi
     _write_pdf(fig, figname, rasters, letters, Path(str(out) + '.pdf'))
     (ILLU / f'{figname}.ai').write_bytes((ILLU / f'{figname}.pdf').read_bytes())     # PDF-compatible .ai: Illustrator opens it as a document
     plt.close(fig)
     print(f'assembled {figname}: {width_mm:.0f} x {height_mm:.0f} mm -> {out}.ai')
+
+
+def _raster_exact(figname, boxes, vector, width_mm, height_mm, letter_dx, letter_dy, out):
+    """the figure at DPI with every png panel copied in unresampled (figimage) at its top-left corner rounded to the
+    pixel grid; drawn sketches and letters rendered at DPI. Placed through axes, as in assemble()'s figure, a panel
+    lands at a fractional pixel offset and comes out resampled (~4% of its pixels moved: doubled or dropped columns
+    in the labels)."""
+    W, H = round(width_mm * MM * DPI), round(height_mm * MM * DPI)               # whole pixels
+    wmm, hmm = W / DPI / MM, H / DPI / MM
+    style()
+    fig = plt.figure(figsize=(W / DPI, H / DPI), dpi=DPI)
+    for key, x, y, w, h, letter in boxes:
+        if key in vector:
+            vector[key][0](fig.add_axes([x / wmm, 1 - (y + h) / hmm, w / wmm, h / hmm], zorder=0))
+        else:
+            a = np.asarray(Image.open(PANELS / figname / f'{key}.png').convert('RGB'))
+            fig.figimage(a, round(x * MM * DPI), H - round(y * MM * DPI) - a.shape[0], origin='upper', zorder=1)
+        if letter:
+            fig.text((x + letter_dx) / wmm, 1 - (y - letter_dy) / hmm, letter, fontsize=FS_LETTER, fontweight='bold',
+                     ha='left', va='bottom', color=C['ink'], zorder=3)
+    fig.savefig(out, dpi=DPI)
+    plt.close(fig)
 
 
 def _write_pdf(fig, figname, rasters, letters, out):

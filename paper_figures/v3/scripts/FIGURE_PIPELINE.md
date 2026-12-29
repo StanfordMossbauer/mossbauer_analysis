@@ -29,6 +29,9 @@ Kit: `scripts/figkit.py` (read it). Template: `scripts/export_prl.py` + `scripts
    **Labels are vectors in the .pdf / .ai (user 2026-12-29: raster labels looked pixelated):** the .pdf carries each panel's
    pdf at the png's place (needs pypdf: `pip install --user pypdf`; without it the 300 dpi pngs go in, as before); previews
    and `png_dpi` pngs stay raster. The pdfs carry no date, so an unchanged figure rewrites byte-identical files.
+   **The letter includes the 300 dpi pngs (user 2026-12-29), not the pdfs:** `png_dpi=300` writes `illustrator/<fig>.png`
+   pixel-exact (panel pngs copied in unresampled at whole-pixel offsets, everything rendered once at 300 dpi); copy that
+   to the letter's `figures/prl_figN.png`.
    **Drawn sketches are not pngs**: write `draw_<name>(ax)` into `scripts/sketches_<group>.py` (data-unit drawing, 6/5 pt text) and pass
    `vector={panel: (draw_fn, w_mm, h_mm)}`; in the cell, import it (`import sketches_<group> as SK`).
 4. Check: run `python scripts/build_notebook.py --execute` (builds `make_figures.ipynb` from ALL cell files and runs it) or, faster
